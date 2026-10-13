@@ -2,8 +2,11 @@ workspace:
   packageSet:
     registry: 77.13.1
   extraPackages:
+    # HTTPurple with WebSocket upgrade, until it is upstream
+    # (sigma-andex/purescript-httpurple); the branch keeps the local patch
     httpurple:
-      path: ../purescript-httpurple-ws
+      git: https://github.com/afcondon/purescript-httpurple.git
+      ref: 336880597938eff52cefc0ff93219540d9060efa
     hylograph-graph:
       path: ../purescript-hylograph-libs/purescript-hylograph-graph
     hylograph-layout:

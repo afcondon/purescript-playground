@@ -743,7 +743,8 @@
     },
     "extra_packages": {
       "httpurple": {
-        "path": "../purescript-httpurple-ws"
+        "git": "https://github.com/afcondon/purescript-httpurple.git",
+        "ref": "336880597938eff52cefc0ff93219540d9060efa"
       },
       "hylograph-graph": {
         "path": "../purescript-hylograph-libs/purescript-hylograph-graph"
@@ -1445,8 +1446,9 @@
       ]
     },
     "httpurple": {
-      "type": "local",
-      "path": "../purescript-httpurple-ws",
+      "type": "git",
+      "url": "https://github.com/afcondon/purescript-httpurple.git",
+      "rev": "336880597938eff52cefc0ff93219540d9060efa",
       "dependencies": [
         "aff",
         "arraybuffer-types",
