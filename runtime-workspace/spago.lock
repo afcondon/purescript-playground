@@ -756,15 +756,8 @@
       }
     },
     "extra_packages": {
-      "httpurple": {
-        "path": "../../purescript-httpurple-ws"
-      },
-      "hylograph-graph": {
-        "path": "../../purescript-hylograph-libs/purescript-hylograph-graph"
-      },
-      "hylograph-layout": {
-        "path": "../../purescript-hylograph-libs/purescript-hylograph-layout"
-      },
+      "hylograph-graph": "0.3.2",
+      "hylograph-layout": "0.7.1",
       "hylograph-selection": {
         "path": "../../purescript-hylograph-libs/purescript-hylograph-selection"
       },
@@ -774,9 +767,7 @@
       "hylograph-simulation-core": {
         "path": "../../purescript-hylograph-libs/purescript-hylograph-simulation-core"
       },
-      "hylograph-transitions": {
-        "path": "../../purescript-hylograph-libs/purescript-hylograph-transitions"
-      }
+      "hylograph-transitions": "0.1.1"
     }
   },
   "packages": {
@@ -1268,8 +1259,9 @@
       ]
     },
     "hylograph-graph": {
-      "type": "local",
-      "path": "../../purescript-hylograph-libs/purescript-hylograph-graph",
+      "type": "registry",
+      "version": "0.3.2",
+      "integrity": "sha256-j8zZNmuSzYWxPlHaO7DQaqKb0ehNAQK+nDgTuGXw7p4=",
       "dependencies": [
         "arrays",
         "either",
@@ -1287,8 +1279,9 @@
       ]
     },
     "hylograph-layout": {
-      "type": "local",
-      "path": "../../purescript-hylograph-libs/purescript-hylograph-layout",
+      "type": "registry",
+      "version": "0.7.1",
+      "integrity": "sha256-/PH/d6d0J5DOLFXNMT46qL/J2gkT8lCsdasJnCvpJDs=",
       "dependencies": [
         "arrays",
         "either",
@@ -1301,6 +1294,7 @@
         "maybe",
         "numbers",
         "ordered-collections",
+        "orders",
         "prelude",
         "strings",
         "transformers",
@@ -1309,8 +1303,9 @@
       ]
     },
     "hylograph-transitions": {
-      "type": "local",
-      "path": "../../purescript-hylograph-libs/purescript-hylograph-transitions",
+      "type": "registry",
+      "version": "0.1.1",
+      "integrity": "sha256-GBNkHj4E8qPHPwE98esVmDxsiStdr1IUjpvWyX7pEs4=",
       "dependencies": [
         "arrays",
         "control",

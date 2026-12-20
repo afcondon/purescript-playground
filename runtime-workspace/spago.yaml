@@ -13,15 +13,12 @@ workspace:
   packageSet:
     registry: 77.13.1
   extraPackages:
-    hylograph-graph:
-      path: ../../purescript-hylograph-libs/purescript-hylograph-graph
-    hylograph-layout:
-      path: ../../purescript-hylograph-libs/purescript-hylograph-layout
+    hylograph-graph: "0.3.2"
+    hylograph-layout: "0.7.1"
     hylograph-selection:
       path: ../../purescript-hylograph-libs/purescript-hylograph-selection
     hylograph-simulation:
       path: ../../purescript-hylograph-libs/purescript-hylograph-simulation
     hylograph-simulation-core:
       path: ../../purescript-hylograph-libs/purescript-hylograph-simulation-core
-    hylograph-transitions:
-      path: ../../purescript-hylograph-libs/purescript-hylograph-transitions
+    hylograph-transitions: "0.1.1"
