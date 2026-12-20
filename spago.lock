@@ -746,24 +746,18 @@
         "git": "https://github.com/afcondon/purescript-httpurple.git",
         "ref": "336880597938eff52cefc0ff93219540d9060efa"
       },
-      "hylograph-graph": {
-        "path": "../purescript-hylograph-libs/purescript-hylograph-graph"
-      },
+      "hylograph-forces": "0.2.0",
+      "hylograph-graph": "0.3.2",
       "hylograph-layout": {
         "path": "../purescript-hylograph-libs/purescript-hylograph-layout"
       },
-      "hylograph-selection": {
-        "path": "../purescript-hylograph-libs/purescript-hylograph-selection"
-      },
-      "hylograph-simulation": {
-        "path": "../purescript-hylograph-libs/purescript-hylograph-simulation"
-      },
+      "hylograph-selection": "0.8.0",
+      "hylograph-simulation": "2.0.3",
       "hylograph-simulation-core": {
         "path": "../purescript-hylograph-libs/purescript-hylograph-simulation-core"
       },
-      "hylograph-transitions": {
-        "path": "../purescript-hylograph-libs/purescript-hylograph-transitions"
-      }
+      "hylograph-transitions": "0.1.1",
+      "sigil": "0.4.0"
     }
   },
   "packages": {
@@ -1492,9 +1486,32 @@
         "untagged-union"
       ]
     },
+    "hylograph-forces": {
+      "type": "registry",
+      "version": "0.2.0",
+      "integrity": "sha256-Pr8L2ezn6omDAHGwE0WzRHGMV0JF7F414KhyoVYj6kE=",
+      "dependencies": [
+        "arrays",
+        "effect",
+        "either",
+        "foldable-traversable",
+        "functions",
+        "integers",
+        "lists",
+        "maybe",
+        "nullable",
+        "numbers",
+        "ordered-collections",
+        "prelude",
+        "refs",
+        "st",
+        "tuples"
+      ]
+    },
     "hylograph-graph": {
-      "type": "local",
-      "path": "../purescript-hylograph-libs/purescript-hylograph-graph",
+      "type": "registry",
+      "version": "0.3.2",
+      "integrity": "sha256-j8zZNmuSzYWxPlHaO7DQaqKb0ehNAQK+nDgTuGXw7p4=",
       "dependencies": [
         "arrays",
         "either",
@@ -1512,12 +1529,14 @@
       ]
     },
     "hylograph-selection": {
-      "type": "local",
-      "path": "../purescript-hylograph-libs/purescript-hylograph-selection",
+      "type": "registry",
+      "version": "0.8.0",
+      "integrity": "sha256-Gqnwdr+DyQqmoGtql9ixEesrVJihWO7l+acBTAnfpMI=",
       "dependencies": [
         "arrays",
         "colors",
         "contravariant",
+        "control",
         "datetime",
         "effect",
         "either",
@@ -1542,22 +1561,26 @@
         "typelevel-prelude",
         "unsafe-coerce",
         "web-dom",
-        "web-events",
         "web-html",
         "web-pointerevents",
         "web-uievents"
       ]
     },
     "hylograph-simulation": {
-      "type": "local",
-      "path": "../purescript-hylograph-libs/purescript-hylograph-simulation",
+      "type": "registry",
+      "version": "2.0.3",
+      "integrity": "sha256-kO4a1BEPVaAsbm2EJTbsZEq9wQJpPH0pzTOhW+6C7zI=",
       "dependencies": [
         "aff",
         "arrays",
         "console",
         "effect",
+        "either",
+        "exceptions",
         "foldable-traversable",
         "foreign-object",
+        "functions",
+        "hylograph-forces",
         "hylograph-selection",
         "hylograph-transitions",
         "integers",
@@ -1574,8 +1597,9 @@
       ]
     },
     "hylograph-transitions": {
-      "type": "local",
-      "path": "../purescript-hylograph-libs/purescript-hylograph-transitions",
+      "type": "registry",
+      "version": "0.1.1",
+      "integrity": "sha256-GBNkHj4E8qPHPwE98esVmDxsiStdr1IUjpvWyX7pEs4=",
       "dependencies": [
         "arrays",
         "control",
@@ -2133,8 +2157,8 @@
     },
     "sigil": {
       "type": "registry",
-      "version": "0.3.0",
-      "integrity": "sha256-AkxQmeLWPwjls15NBh6PieKztZd14NA/5ySGBkEVurE=",
+      "version": "0.4.0",
+      "integrity": "sha256-0lduH9IhDFwShS2/gLHCLO9G5RkWK+5LOc9MuIwE/88=",
       "dependencies": [
         "arrays",
         "effect",
