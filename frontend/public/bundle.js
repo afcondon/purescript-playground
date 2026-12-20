@@ -9845,6 +9845,13 @@
     PATCH2.value = new PATCH2();
     return PATCH2;
   })();
+  var QUERY = /* @__PURE__ */ (function() {
+    function QUERY2() {
+    }
+    ;
+    QUERY2.value = new QUERY2();
+    return QUERY2;
+  })();
   var unCustomMethod = function(v) {
     return v;
   };
@@ -9914,7 +9921,11 @@
         return "PATCH";
       }
       ;
-      throw new Error("Failed pattern match at Data.HTTP.Method (line 43, column 1 - line 59, column 23): " + [v.constructor.name]);
+      if (v instanceof QUERY) {
+        return "QUERY";
+      }
+      ;
+      throw new Error("Failed pattern match at Data.HTTP.Method (line 47, column 1 - line 64, column 23): " + [v.constructor.name]);
     }
   };
   var print6 = /* @__PURE__ */ either(/* @__PURE__ */ show(showMethod))(unCustomMethod);
