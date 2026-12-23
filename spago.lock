@@ -784,6 +784,8 @@
       "hylograph-layout": {
         "path": "../purescript-hylograph-libs/purescript-hylograph-layout"
       },
+      "hylograph-selection": "2.0.0",
+      "hylograph-simulation": "3.0.0",
       "hylograph-simulation-core": {
         "path": "../purescript-hylograph-libs/purescript-hylograph-simulation-core"
       }
@@ -1182,6 +1184,19 @@
         "unsafe-coerce"
       ]
     },
+    "fixed-points": {
+      "type": "registry",
+      "version": "7.0.0",
+      "integrity": "sha256-Mj1281KvhL/l8GKKL0ZSdOUunz7J0/xn7O5yQgTKBpc=",
+      "dependencies": [
+        "control",
+        "exists",
+        "newtype",
+        "prelude",
+        "transformers",
+        "tuples"
+      ]
+    },
     "foldable-traversable": {
       "type": "registry",
       "version": "6.0.1",
@@ -1561,9 +1576,10 @@
     },
     "hylograph-selection": {
       "type": "registry",
-      "version": "0.8.0",
-      "integrity": "sha256-Gqnwdr+DyQqmoGtql9ixEesrVJihWO7l+acBTAnfpMI=",
+      "version": "2.0.0",
+      "integrity": "sha256-9BLNoHM3oxeDVODBZO/6mvmYqwkNaoCSYh+I0ZvPOY4=",
       "dependencies": [
+        "arraybuffer-types",
         "arrays",
         "colors",
         "contravariant",
@@ -1577,7 +1593,9 @@
         "hylograph-graph",
         "hylograph-transitions",
         "integers",
+        "lazy",
         "lists",
+        "matryoshka",
         "maybe",
         "newtype",
         "nullable",
@@ -1593,14 +1611,13 @@
         "unsafe-coerce",
         "web-dom",
         "web-html",
-        "web-pointerevents",
         "web-uievents"
       ]
     },
     "hylograph-simulation": {
       "type": "registry",
-      "version": "2.0.3",
-      "integrity": "sha256-kO4a1BEPVaAsbm2EJTbsZEq9wQJpPH0pzTOhW+6C7zI=",
+      "version": "3.0.0",
+      "integrity": "sha256-AUOVtI9mLhyDSclNxHBet0RBM3QVlYB9JMVlqvy2pAE=",
       "dependencies": [
         "aff",
         "arrays",
@@ -1801,6 +1818,27 @@
         "prelude",
         "typelevel-prelude",
         "unsafe-coerce"
+      ]
+    },
+    "matryoshka": {
+      "type": "registry",
+      "version": "1.0.0",
+      "integrity": "sha256-vnLqowk7gEb2vMvxMmeIinID47JuEBqp6wsKyYBvIGY=",
+      "dependencies": [
+        "bifunctors",
+        "control",
+        "distributive",
+        "either",
+        "fixed-points",
+        "foldable-traversable",
+        "free",
+        "identity",
+        "lists",
+        "newtype",
+        "prelude",
+        "profunctor",
+        "transformers",
+        "tuples"
       ]
     },
     "maybe": {
