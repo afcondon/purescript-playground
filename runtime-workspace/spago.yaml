@@ -11,7 +11,7 @@ workspace:
   # this file (`runtime-workspace/spago.yaml`), so one extra `../` compared
   # to the outer repo's `spago.yaml`.
   packageSet:
-    registry: 87.4.0
+    registry: 88.0.0
   extraPackages:
     hylograph-selection:
       path: ../../purescript-hylograph-libs/purescript-hylograph-selection
