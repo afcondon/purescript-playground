@@ -133,7 +133,10 @@ for (const mod of order) {
   for (const f of ['externs.cbor', 'index.js', 'foreign.js']) {
     const from = join(cache, OUT, mod, f);
     if (!existsSync(from)) continue;
-    cpSync(from, join(target, 'output', mod, f));
+    if (f === 'index.js') {
+      // the source maps are not served: without this, devtools ask for one per module
+      writeFileSync(join(target, 'output', mod, f), readFileSync(from, 'utf8').replace(/\n\/\/# sourceMappingURL=\S*\s*$/, '\n'));
+    } else cpSync(from, join(target, 'output', mod, f));
     bytes += statSync(from).size;
   }
 }

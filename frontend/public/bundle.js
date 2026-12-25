@@ -36674,7 +36674,7 @@
     for (const url of liveUrls) URL.revokeObjectURL(url);
     liveUrls = [];
     const output2 = new URL("output/", assetBase()).href;
-    const absolute = (text6, overrides) => text6.replace(/from "\.\.\/([^"/]+)\/index\.js"/g, (_, mod5) => `from "${overrides[mod5] ?? `${output2}${mod5}/index.js`}"`);
+    const absolute = (text6, overrides) => text6.replace(/\n\/\/# sourceMappingURL=\S*\s*$/, "\n").replace(/from "\.\.\/([^"/]+)\/index\.js"/g, (_, mod5) => `from "${overrides[mod5] ?? `${output2}${mod5}/index.js`}"`);
     const userUrl = blobUrl(absolute(js.user, {}));
     const mainUrl = blobUrl(absolute(js.main, { "Playground.User": userUrl }));
     return `import(${JSON.stringify(mainUrl)}).then(m => { self.postMessage({ type: 'loaded' }); m.main(); }).catch(e =>

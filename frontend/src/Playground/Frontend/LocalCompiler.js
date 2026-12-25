@@ -64,8 +64,9 @@ function link(js) {
   for (const url of liveUrls) URL.revokeObjectURL(url);
   liveUrls = [];
   const output = new URL('output/', assetBase()).href;
+  // (and no source-map trailer: relative to a blob URL it names nothing)
   const absolute = (text, overrides) =>
-    text.replace(/from "\.\.\/([^"/]+)\/index\.js"/g, (_, mod) =>
+    text.replace(/\n\/\/# sourceMappingURL=\S*\s*$/, '\n').replace(/from "\.\.\/([^"/]+)\/index\.js"/g, (_, mod) =>
       `from "${overrides[mod] ?? `${output}${mod}/index.js`}"`);
   const userUrl = blobUrl(absolute(js.user, {}));
   const mainUrl = blobUrl(absolute(js.main, { 'Playground.User': userUrl }));
