@@ -60,20 +60,50 @@ const blobUrl = (text) => {
   return url;
 };
 
-function link(js) {
+// Library modules, fetched once and kept in the page as blob URLs. Every run happens in a fresh
+// worker (a clean global scope), and a worker importing them over http would ask the server
+// about each one again, every time: 160 requests a keystroke burst for the smallest session.
+// A blob URL made here is importable there, and costs nothing to import.
+const libraries = new Map();  // module name -> Promise<blob URL>
+const IMPORT = /from "\.\.\/([^"/]+)\/index\.js"/g;
+
+function library(mod) {
+  if (!libraries.has(mod)) {
+    libraries.set(mod, (async () => {
+      const dir = new URL(`output/${mod}/`, assetBase());
+      const res = await fetch(new URL('index.js', dir));
+      if (!res.ok) throw new Error(`${res.status} for the module ${mod}`);
+      let text = await res.text();
+      if (text.includes('"./foreign.js"')) {
+        const foreign = await fetch(new URL('foreign.js', dir));
+        if (!foreign.ok) throw new Error(`${foreign.status} for the foreign module of ${mod}`);
+        const url = URL.createObjectURL(new Blob([await foreign.text()], { type: 'text/javascript' }));
+        text = text.replaceAll('"./foreign.js"', JSON.stringify(url));
+      }
+      return URL.createObjectURL(new Blob([await resolveImports(text, {})], { type: 'text/javascript' }));
+    })());
+  }
+  return libraries.get(mod);
+}
+
+/** A module's text with each `../X/index.js` replaced by where X really is. */
+async function resolveImports(text, overrides) {
+  const mods = [...new Set([...text.matchAll(IMPORT)].map(m => m[1]))];
+  const urls = Object.fromEntries(await Promise.all(
+    mods.map(async mod => [mod, overrides[mod] ?? await library(mod)])));
+  return text.replace(IMPORT, (_, mod) => `from "${urls[mod]}"`);
+}
+
+async function link(js) {
   for (const url of liveUrls) URL.revokeObjectURL(url);
   liveUrls = [];
-  const output = new URL('output/', assetBase()).href;
-  // (and no source-map trailer: relative to a blob URL it names nothing)
-  const absolute = (text, overrides) =>
-    text.replace(/\n\/\/# sourceMappingURL=\S*\s*$/, '\n').replace(/from "\.\.\/([^"/]+)\/index\.js"/g, (_, mod) =>
-      `from "${overrides[mod] ?? `${output}${mod}/index.js`}"`);
-  const userUrl = blobUrl(absolute(js.user, {}));
-  const mainUrl = blobUrl(absolute(js.main, { 'Playground.User': userUrl }));
+  // no source-map trailer: relative to a blob URL it names nothing
+  const plain = text => text.replace(/\n\/\/# sourceMappingURL=\S*\s*$/, '\n');
+  const userUrl = blobUrl(await resolveImports(plain(js.user), {}));
+  const mainUrl = blobUrl(await resolveImports(plain(js.main), { 'Playground.User': userUrl }));
   // What the execution worker evaluates. A failed import (or a throw while the module
-  // initialises) has to reach the page as the worker's own error message.
-  // 'loaded' tells the page the libraries have arrived, which over a slow link is most of
-  // the wait: the run's own time limit starts there, not here.
+  // initialises) has to reach the page as the worker's own error message. 'loaded' is where
+  // the run's own time limit starts.
   return `import(${JSON.stringify(mainUrl)}).then(m => { self.postMessage({ type: 'loaded' }); m.main(); }).catch(e =>
     self.postMessage({ type: 'error', message: String(e && e.stack || e) }));`;
 }
@@ -82,12 +112,24 @@ export const _compile = (user) => (main) => async () => {
   const up = await start();
   if (!up.ok) return outcome(up, null);
   const r = await send({ type: 'compile', user, main });
-  // One line that says where the time went: the compiler itself (user, main, types), or
-  // fetching library interfaces it had not seen yet.
+  let js = null;
+  let linkMs = 0;
+  if (r.ok && r.js) {
+    const t0 = performance.now();
+    try {
+      js = await link(r.js);
+    } catch (e) {
+      return outcome({ errors: [{ code: 'Libraries', filename: null, position: null, message: String(e?.message ?? e) }] }, null);
+    }
+    linkMs = Math.round(performance.now() - t0);
+  }
+  // One line that says where the time went: the compiler itself (user, main, types), fetching
+  // library interfaces it had not seen yet, or fetching library code the session had not run yet.
   console.debug(`atelier: compiled in ${r.ms} ms ${JSON.stringify(r.timings ?? {})}; ` +
     `${r.interfaces?.fetched ?? 0} interfaces fetched in ${r.interfaces?.fetchMs ?? 0} ms; ` +
+    `linked in ${linkMs} ms (${libraries.size} library modules held); ` +
     `compiler start ${up.ms} ms ${JSON.stringify(up.timings ?? {})}`);
-  return outcome(r, r.ok && r.js ? link(r.js) : null);
+  return outcome(r, js);
 };
 
 export const _warm = () => { start(); };

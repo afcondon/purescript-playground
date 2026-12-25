@@ -36670,13 +36670,39 @@
     liveUrls.push(url);
     return url;
   };
-  function link3(js) {
+  var libraries = /* @__PURE__ */ new Map();
+  var IMPORT = /from "\.\.\/([^"/]+)\/index\.js"/g;
+  function library(mod5) {
+    if (!libraries.has(mod5)) {
+      libraries.set(mod5, (async () => {
+        const dir2 = new URL(`output/${mod5}/`, assetBase());
+        const res = await fetch(new URL("index.js", dir2));
+        if (!res.ok) throw new Error(`${res.status} for the module ${mod5}`);
+        let text6 = await res.text();
+        if (text6.includes('"./foreign.js"')) {
+          const foreign = await fetch(new URL("foreign.js", dir2));
+          if (!foreign.ok) throw new Error(`${foreign.status} for the foreign module of ${mod5}`);
+          const url = URL.createObjectURL(new Blob([await foreign.text()], { type: "text/javascript" }));
+          text6 = text6.replaceAll('"./foreign.js"', JSON.stringify(url));
+        }
+        return URL.createObjectURL(new Blob([await resolveImports(text6, {})], { type: "text/javascript" }));
+      })());
+    }
+    return libraries.get(mod5);
+  }
+  async function resolveImports(text6, overrides) {
+    const mods = [...new Set([...text6.matchAll(IMPORT)].map((m) => m[1]))];
+    const urls = Object.fromEntries(await Promise.all(
+      mods.map(async (mod5) => [mod5, overrides[mod5] ?? await library(mod5)])
+    ));
+    return text6.replace(IMPORT, (_, mod5) => `from "${urls[mod5]}"`);
+  }
+  async function link3(js) {
     for (const url of liveUrls) URL.revokeObjectURL(url);
     liveUrls = [];
-    const output2 = new URL("output/", assetBase()).href;
-    const absolute = (text6, overrides) => text6.replace(/\n\/\/# sourceMappingURL=\S*\s*$/, "\n").replace(/from "\.\.\/([^"/]+)\/index\.js"/g, (_, mod5) => `from "${overrides[mod5] ?? `${output2}${mod5}/index.js`}"`);
-    const userUrl = blobUrl(absolute(js.user, {}));
-    const mainUrl = blobUrl(absolute(js.main, { "Playground.User": userUrl }));
+    const plain = (text6) => text6.replace(/\n\/\/# sourceMappingURL=\S*\s*$/, "\n");
+    const userUrl = blobUrl(await resolveImports(plain(js.user), {}));
+    const mainUrl = blobUrl(await resolveImports(plain(js.main), { "Playground.User": userUrl }));
     return `import(${JSON.stringify(mainUrl)}).then(m => { self.postMessage({ type: 'loaded' }); m.main(); }).catch(e =>
     self.postMessage({ type: 'error', message: String(e && e.stack || e) }));`;
   }
@@ -36684,8 +36710,19 @@
     const up = await start2();
     if (!up.ok) return outcome(up, null);
     const r = await send({ type: "compile", user, main: main3 });
-    console.debug(`atelier: compiled in ${r.ms} ms ${JSON.stringify(r.timings ?? {})}; ${r.interfaces?.fetched ?? 0} interfaces fetched in ${r.interfaces?.fetchMs ?? 0} ms; compiler start ${up.ms} ms ${JSON.stringify(up.timings ?? {})}`);
-    return outcome(r, r.ok && r.js ? link3(r.js) : null);
+    let js = null;
+    let linkMs = 0;
+    if (r.ok && r.js) {
+      const t0 = performance.now();
+      try {
+        js = await link3(r.js);
+      } catch (e) {
+        return outcome({ errors: [{ code: "Libraries", filename: null, position: null, message: String(e?.message ?? e) }] }, null);
+      }
+      linkMs = Math.round(performance.now() - t0);
+    }
+    console.debug(`atelier: compiled in ${r.ms} ms ${JSON.stringify(r.timings ?? {})}; ${r.interfaces?.fetched ?? 0} interfaces fetched in ${r.interfaces?.fetchMs ?? 0} ms; linked in ${linkMs} ms (${libraries.size} library modules held); compiler start ${up.ms} ms ${JSON.stringify(up.timings ?? {})}`);
+    return outcome(r, js);
   };
   var _warm = () => {
     start2();
