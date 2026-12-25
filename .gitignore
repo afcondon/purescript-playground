@@ -27,3 +27,7 @@ runtime-workspace/workspaces/*/atelier-session.json
 # For now we keep them committed; remove from tracking later if they churn.
 *.pdf
 .direnv/
+
+# wasm peer: built assets (compiler wasm, precompiled package set)
+frontend/public/purs/
+peer/.cache/

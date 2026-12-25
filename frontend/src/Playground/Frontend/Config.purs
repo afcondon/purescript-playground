@@ -1,6 +1,7 @@
 module Playground.Frontend.Config
   ( backendUrl
   , wsBackendUrl
+  , localCompiler
   , nowMs
   , readHideParam
   , writeHideParam
@@ -18,6 +19,11 @@ foreign import backendUrl :: String
 -- | The WS origin, mirroring `backendUrl` but with `ws://` / `wss://`
 -- | per page protocol. Subscribers open `<wsBackendUrl>/session/ws`.
 foreign import wsBackendUrl :: String
+
+-- | True when this page is the wasm peer: it compiles in the browser and
+-- | has no server to talk to. Set by the page (`window.ATELIER_BACKEND =
+-- | "wasm"`, as `standalone.html` does) or by `?backend=wasm`.
+foreign import localCompiler :: Boolean
 
 -- | ms since epoch.
 foreign import nowMs :: Effect Number

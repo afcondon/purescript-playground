@@ -57,7 +57,7 @@ import Playground.Server.Adapter.BrowserWorker (browserWorker)
 import Playground.Server.Adapter.NodeProcess (nodeProcess)
 import Playground.Server.Adapter.PurerlBEAM (purerlBEAM)
 import Playground.Server.Compile as Compile
-import Playground.Server.Synthesize (synthesize)
+import Playground.Synthesize (synthesize)
 import Playground.Session
   ( Cell(..)
   , CellEmit(..)

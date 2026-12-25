@@ -6,6 +6,7 @@
         "core": {
           "dependencies": [
             "aff",
+            "aff-promise",
             "affjax",
             "affjax-web",
             "argonaut-codecs",
@@ -80,6 +81,7 @@
             "codec",
             "codec-argonaut",
             "either",
+            "foldable-traversable",
             "foreign-object",
             "maybe",
             "prelude",

@@ -38,7 +38,8 @@ import Type.Proxy (Proxy(..))
 import Data.Foldable (for_)
 
 import Playground.Frontend.CodeMirror (ErrorSpan)
-import Playground.Frontend.Config (backendUrl, readHideParam, writeHideParam, wsBackendUrl)
+import Playground.Frontend.Config (backendUrl, localCompiler, readHideParam, writeHideParam, wsBackendUrl)
+import Playground.Frontend.LocalCompiler as LocalCompiler
 import Playground.Frontend.Editor as Editor
 import Playground.Frontend.FormCell (FieldKind(..), FieldSpec, analyseType, parseRecordLiteral, regenerateRecordSource)
 import Playground.Frontend.InScope as InScope
@@ -338,8 +339,14 @@ handleAction = case _ of
   Startup -> do
     hide <- H.liftEffect readHideParam
     H.modify_ _ { visibility = visibilityFromHide hide }
-    hydrateFromServer
-    openWebSocket
+    -- The wasm peer has no server: the session comes from the browser's
+    -- storage, nobody else can hold the pen, and there is no socket.
+    if localCompiler then do
+      H.liftEffect LocalCompiler.warm
+      hydrateFromStorage
+    else do
+      hydrateFromServer
+      openWebSocket
   ModuleChanged src -> do
     -- Commit the user's content BEFORE any other state change.
     -- Halogen re-renders after each H.modify_; if other state updates
@@ -389,10 +396,12 @@ handleAction = case _ of
               ( AJ.fromObject
                   ( Object.singleton "form" (AJ.fromBoolean newForm) )
               )
-        result <- httpJson PATCH (backendUrl <> "/session/cells/" <> id) body
-        case result of
-          Right resp -> applyCompileResponse resp
-          Left _ -> pure unit  -- conch banner shown by httpJson if 409
+        if localCompiler then handleAction ScheduleCompile
+        else do
+          result <- httpJson PATCH (backendUrl <> "/session/cells/" <> id) body
+          case result of
+            Right resp -> applyCompileResponse resp
+            Left _ -> pure unit  -- conch banner shown by httpJson if 409
   CellFormFieldChanged id field newValue -> do
     s <- H.get
     case Array.find ((_ == id) <<< _.id) s.cells of
@@ -412,10 +421,12 @@ handleAction = case _ of
                   ( AJ.fromObject
                       ( Object.singleton "source" (AJ.fromString newSrc) )
                   )
-            result <- httpJson PATCH (backendUrl <> "/session/cells/" <> id) body
-            case result of
-              Right resp -> applyCompileResponse resp
-              Left _ -> pure unit
+            if localCompiler then handleAction ScheduleCompile
+            else do
+              result <- httpJson PATCH (backendUrl <> "/session/cells/" <> id) body
+              case result of
+                Right resp -> applyCompileResponse resp
+                Left _ -> pure unit
   SetRuntime r -> do
     s0 <- H.get
     when (s0.runtime /= r) do
@@ -507,7 +518,10 @@ handleAction = case _ of
 -- | server ends up with the structural shape we expect.
 needsFullCompile :: State -> Boolean
 needsFullCompile s =
-  s.runtime /= s.lastSyncedRuntime
+  -- The granular endpoints exist to spare a shared server session; the
+  -- wasm peer has only its own, and always compiles it whole.
+  localCompiler
+    || s.runtime /= s.lastSyncedRuntime
     || Array.length s.cells /= Map.size s.lastSyncedCells
     || Array.any cellStructureDiverged s.cells
   where
@@ -664,11 +678,20 @@ runFullCompile s = do
       , runtime: s.runtime
       }
     bodyJson = stringify (CA.encode compileRequestCodec req)
-  result <- httpJson POST (backendUrl <> "/session/compile") bodyJson
-  case result of
-    Left err -> H.modify_ _
-      { compiling = false, transportError = Just err }
-    Right resp -> applyCompileResponse resp
+  if localCompiler then do
+    H.liftEffect (LocalCompiler.save req)
+    resp <- H.liftAff (LocalCompiler.compile req)
+    -- An edit made while the compiler ran has scheduled another compile;
+    -- this answer is for a session that is no longer on screen.
+    s' <- H.get
+    when (s'.moduleSource == s.moduleSource && s'.cells == s.cells && s'.runtime == s.runtime)
+      (applyCompileResponse resp)
+  else do
+    result <- httpJson POST (backendUrl <> "/session/compile") bodyJson
+    case result of
+      Left err -> H.modify_ _
+        { compiling = false, transportError = Just err }
+      Right resp -> applyCompileResponse resp
 
 -- | Shared CompileResponse application: clear compiling, update
 -- | errors/warnings/types/ranges, re-decorate editors, dispatch to
@@ -807,6 +830,27 @@ hydrateFromServer = do
     Nothing -> true
     Just s -> s == ""
 
+-- | The wasm peer's page load: take up the session this browser last had,
+-- | or the starter if it has none, and compile it.
+hydrateFromStorage
+  :: forall o m
+   . MonadAff m
+  => H.HalogenM State Action Slots o m Unit
+hydrateFromStorage = do
+  stored <- H.liftEffect LocalCompiler.restore
+  case stored of
+    Nothing -> pure unit
+    Just (CompileRequest r) -> do
+      let UserModule rm = r."module"
+      H.modify_ _
+        { moduleSource = rm.source
+        , cells = map (\(Cell c) -> { id: c.id, kind: c.kind, source: c.source, form: c.form }) r.cells
+        , nextCellId = Array.length r.cells + 1
+        , runtime = r.runtime
+        }
+  syncEditorsEditable
+  handleAction Compile
+
 -- | Open the WebSocket subscription to `/session/ws` and wire incoming
 -- | frames into the Halogen event stream via a Subscription. The WS
 -- | connection lives for the component's lifetime; closures are logged
@@ -883,7 +927,7 @@ syncEditorsEditable = do
 -- | Derived: do we currently hold the conch? Used to drive editor
 -- | editability and the conch indicator button state.
 iHoldConch :: State -> Boolean
-iHoldConch s = case s.conch.holder, s.myId of
+iHoldConch s = localCompiler || case s.conch.holder, s.myId of
   Just h, Just me -> h == me
   _, _ -> false
 

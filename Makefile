@@ -13,7 +13,7 @@ BACKEND_PORT  ?= 3050
 FRONTEND_PORT ?= 3051
 TRYPS_PORT    ?= 8081
 
-.PHONY: help bootstrap build bundle start stop status clean
+.PHONY: help bootstrap build bundle peer serve-peer start stop status clean
 
 help:
 	@echo "PureScript Playground"
@@ -21,6 +21,8 @@ help:
 	@echo "  make bootstrap     Build workspace + bundle frontend"
 	@echo "  make build         spago build (workspace)"
 	@echo "  make bundle        Bundle frontend to public/bundle.js"
+	@echo "  make peer          Build the wasm peer (compiler + package set, no server)"
+	@echo "  make serve-peer    Serve it: http://localhost:$(FRONTEND_PORT)/standalone.html"
 	@echo "  make start         Run backend + frontend"
 	@echo "  make stop          Stop both"
 	@echo "  make status        Show port occupancy"
@@ -43,6 +45,14 @@ build:
 
 bundle:
 	spago bundle -p playground-frontend
+
+# The wasm peer: the same frontend, compiling in the page. Needs Node 24
+# for the asset build (Node 22's node:wasi crashes on the compiler).
+peer: bundle
+	nix shell nixpkgs#nodejs_24 -c node peer/build-assets.mjs
+
+serve-peer:
+	npx http-server frontend/public -p $(FRONTEND_PORT) -c-1
 
 start: bootstrap
 	@echo "Starting backend on :$(BACKEND_PORT) and frontend on :$(FRONTEND_PORT)"

@@ -13,6 +13,11 @@ export const wsBackendUrl =
     ? `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.hostname}:3050`
     : 'ws://localhost:3050';
 
+export const localCompiler =
+  typeof window !== 'undefined' &&
+  (window.ATELIER_BACKEND === 'wasm' ||
+    new URLSearchParams(window.location.search).get('backend') === 'wasm');
+
 export const nowMs = () => Date.now();
 
 export const readHideParam = () => {

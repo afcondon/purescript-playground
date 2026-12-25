@@ -13,3 +13,4 @@ package:
     - codec
     - foreign-object
     - tuples
+    - foldable-traversable

@@ -1,4 +1,4 @@
-module Playground.Server.Synthesize
+module Playground.Synthesize
   ( synthesize
   , Synthesised
   ) where
