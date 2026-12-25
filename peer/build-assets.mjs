@@ -54,6 +54,10 @@ if (!existsSync(wasmPath)) {
   say(`fetching the compiler (${KERNEL} ${RELEASE})`);
   execFileSync('gh', ['release', 'download', RELEASE, '-R', KERNEL, '--pattern', 'purs-repl-core.wasm', '--dir', cache, '--clobber'], { stdio: 'inherit' });
 }
+const licencesPath = join(cache, 'purs-repl-core.licenses.txt');
+if (!existsSync(licencesPath)) {
+  execFileSync('gh', ['release', 'download', RELEASE, '-R', KERNEL, '--pattern', 'purs-repl-core.licenses.txt', '--dir', cache, '--clobber'], { stdio: 'inherit' });
+}
 const haveSha = createHash('sha256').update(readFileSync(wasmPath)).digest('hex');
 if (haveSha !== wantSha) throw new Error(`purs-repl-core.wasm is ${haveSha}, expected ${wantSha}`);
 
@@ -141,6 +145,38 @@ for (const mod of order) {
   }
 }
 writeFileSync(join(target, 'index.json'), JSON.stringify({ set: setVersion, compiler: RELEASE, order, imports }));
+
+// What a public copy of this directory has to carry: the licences of everything in it.
+const hr = '='.repeat(78);
+const notice = [`Third-party licences of what this directory serves.
+
+1. purs-repl-core.wasm: the PureScript compiler's REPL core, built for WebAssembly by
+   ${KERNEL} (release ${RELEASE}).
+2. PureScript packages of package set ${setVersion}, served compiled (output/).
+3. browser_wasi_shim, the WASI implementation the compiler runs on.
+4. compiler-worker.js follows ${KERNEL}'s worker.
+`];
+notice.push(`\n${hr}\n1. purs-repl-core.wasm\n${hr}\n\n` + readFileSync(licencesPath, 'utf8'));
+notice.push(`\n${hr}\n2. PureScript packages\n${hr}\n`);
+for (const pkg of readdirSync(join(cache, 'pkgs')).sort()) {
+  const dir = join(cache, 'pkgs', pkg);
+  const licence = existsSync(join(dir, 'purs.json')) ? JSON.parse(readFileSync(join(dir, 'purs.json'), 'utf8')).license : '?';
+  const files = readdirSync(dir).filter(f => /^(LICEN[CS]E|COPYING)/i.test(f));
+  if (!files.length) {
+    // A registry tarball with no licence text (affjax-web, as of set 88.0.0). What it declares
+    // is stated; one that declares nothing cannot be served publicly as it stands.
+    if (!licence || licence === '?') throw new Error(`${pkg} has neither a licence file nor a declared licence`);
+    say(`${pkg} ships no licence file; its manifest declares ${licence}`);
+    notice.push(`\n--- ${pkg} (${licence}) ---\n\nThis package's registry tarball carries no licence text. Its manifest (purs.json) declares\n${licence}` +
+      (licence === 'Apache-2.0' ? '; the text of the Apache License 2.0 is in section 3 below.' : '.') + '\n');
+    continue;
+  }
+  notice.push(`\n--- ${pkg} (${licence}) ---\n\n` + files.map(f => readFileSync(join(dir, f), 'utf8').trimEnd()).join('\n\n') + '\n');
+}
+notice.push(`\n${hr}\n3. ${SHIM} (MIT OR Apache-2.0)\n${hr}\n\n` +
+  readdirSync(shimDir).filter(f => /^LICEN[CS]E/i.test(f)).map(f => `--- ${f} ---\n` + readFileSync(join(shimDir, f), 'utf8').trimEnd()).join('\n\n') + '\n');
+notice.push(`\n${hr}\n4. ${KERNEL} (BSD-3-Clause)\n${hr}\n\n` + readFileSync(join(here, 'LICENSE.jupyterlite-purescript-kernel'), 'utf8'));
+writeFileSync(join(target, 'THIRD-PARTY-LICENSES.txt'), notice.join(''));
 
 // Precompressed siblings, for servers that hand them out (http-server -g -b, Cloudflare Pages
 // compresses by itself). gzip as well as brotli: browsers ask for brotli only over https.

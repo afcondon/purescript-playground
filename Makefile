@@ -13,7 +13,7 @@ BACKEND_PORT  ?= 3050
 FRONTEND_PORT ?= 3051
 TRYPS_PORT    ?= 8081
 
-.PHONY: help bootstrap build bundle peer serve-peer start stop status clean
+.PHONY: help bootstrap build bundle peer peer-site serve-peer start stop status clean
 
 help:
 	@echo "PureScript Playground"
@@ -50,6 +50,17 @@ bundle:
 # for the asset build (Node 22's node:wasi crashes on the compiler).
 peer: bundle
 	nix shell nixpkgs#nodejs_24 -c node peer/build-assets.mjs
+
+# A directory that is the whole public site: standalone.html as its index,
+# no precompressed copies (Cloudflare Pages and GitHub Pages compress by
+# themselves), every path relative so it works under a sub-path too.
+peer-site: peer
+	rm -rf dist/peer && mkdir -p dist/peer
+	cp frontend/public/standalone.html dist/peer/index.html
+	cp frontend/public/bundle.js frontend/public/style.css frontend/public/sigil.css dist/peer/
+	rsync -a --exclude '*.gz' --exclude '*.br' frontend/public/purs dist/peer/
+	touch dist/peer/.nojekyll
+	@echo "dist/peer: $$(find dist/peer -type f | wc -l | tr -d ' ') files, $$(du -sh dist/peer | cut -f1)"
 
 serve-peer:
 	npx http-server frontend/public -p $(FRONTEND_PORT) -g -b -c 0

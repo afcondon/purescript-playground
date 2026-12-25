@@ -55,3 +55,15 @@ worker and `registry.js` is its file (BSD-3-Clause, licence beside this file).
   registry in the page; that is not wired in.
 - **Libraries are served one file a module**, not bundled.
 - Tested in Chrome only.
+
+## Publishing it
+
+    make peer-site     # dist/peer: index.html, the bundle, purs/
+
+`dist/peer` is the whole site: 1270 files, 47 MB before the host's own
+compression, largest file the compiler at 24.7 MB (Cloudflare Pages allows
+25 MiB a file, which is 26.2 MB; GitHub Pages 100 MB). Every path in it is
+relative, and it was tested under a sub-path, as `user.github.io/<repo>/`
+would be. It carries `purs/THIRD-PARTY-LICENSES.txt`: the compiler's, every
+package's, the WASI shim's. One package in set 88.0.0, `affjax-web`, ships
+no licence text; the notice states what its manifest declares.

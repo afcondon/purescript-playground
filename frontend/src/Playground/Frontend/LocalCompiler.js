@@ -41,8 +41,10 @@ function start() {
   const boot = document.getElementById('atelier-boot');
   ready.then((up) => {
     if (!boot) return;
-    if (up.ok) boot.remove();
-    else boot.textContent = 'The compiler did not start: ' + (up.errors?.[0]?.message ?? 'see the console');
+    if (up.ok) { boot.remove(); return; }
+    boot.classList.add('failed');
+    const text = document.getElementById('atelier-boot-text') ?? boot;
+    text.textContent = 'The compiler did not start: ' + (up.errors?.[0]?.message ?? 'see the console');
   });
   return ready;
 }

@@ -13,9 +13,21 @@
 </head>
 <body>
   <!-- Shown until the compiler has answered once; LocalCompiler.js removes it. -->
-  <div id="atelier-boot" style="position:fixed;left:0;right:0;bottom:0;padding:10px 24px;
-       font:13px/1.4 system-ui,sans-serif;background:#f4f1ea;border-top:1px solid #d8d2c4;color:#444;z-index:10">
-    Loading the PureScript compiler&hellip; it runs in this page; the first visit downloads about 5&nbsp;MB.
+  <style>
+    #atelier-boot { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 18px; background: rgba(250, 249, 246, 0.92);
+      font: 14px/1.5 system-ui, -apple-system, "Helvetica Neue", sans-serif; color: #444; text-align: center; }
+    #atelier-boot .ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #d8d2c4;
+      border-top-color: #2b5f75; animation: atelier-spin 0.9s linear infinite; }
+    #atelier-boot.failed .ring { display: none; }
+    #atelier-boot small { color: #888; }
+    @keyframes atelier-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #atelier-boot .ring { animation-duration: 4s; } }
+  </style>
+  <div id="atelier-boot" role="status" aria-live="polite">
+    <div class="ring"></div>
+    <div><span id="atelier-boot-text">Loading the PureScript compiler&hellip;</span><br />
+      <small>It runs in this page. The first visit downloads about 5&nbsp;MB.</small></div>
   </div>
   <script type="module" src="./bundle.js"></script>
 </body>
