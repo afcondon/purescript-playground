@@ -91,6 +91,18 @@ export const _compile = (user) => (main) => async () => {
 
 export const _warm = () => { start(); };
 
+// Hover types: the editor (CodeMirror.js) asks here when the page is the wasm peer, where the
+// server's /ide/type does not exist.
+if (typeof window !== 'undefined') {
+  window.__atelierTypeOf = async (name) => {
+    if (!ready) return [];
+    const up = await ready;
+    if (!up.ok) return [];
+    const r = await send({ type: 'typeOf', name });
+    return r.ok ? (r.hits ?? []) : [];
+  };
+}
+
 const KEY = 'atelier.session.v1';
 
 export const _save = (json) => () => {

@@ -139,7 +139,13 @@ function makeTypeHover(renderType) {
     if (!word || !isWordChar(word[0])) return null;
 
     let hits = [];
-    try {
+    const peer = typeof window !== 'undefined' &&
+      (window.ATELIER_BACKEND === 'wasm' ||
+        new URLSearchParams(window.location.search).get('backend') === 'wasm');
+    if (peer) {
+      // The wasm peer: the compiler in the page answers (LocalCompiler.js).
+      try { hits = await window.__atelierTypeOf(word); } catch (_) { return null; }
+    } else try {
       const resp = await fetch(IDE_TYPE_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

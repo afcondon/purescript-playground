@@ -8,6 +8,8 @@
 //   {id, type: 'init'}                 -> {id, ok, set, modules, timings}
 //   {id, type: 'compile', user, main}  -> {id, ok, errors, warnings, js: {user, main} | null,
 //                                          types: [{id, signature}], timings}
+//   {id, type: 'typeOf', name}         -> {id, ok, hits: [{identifier, moduleName, typeSignature}]}
+//                                          (what the server's /ide/type answers for a hover)
 //
 // Errors are {code, filename, position: {startLine, startColumn, endLine, endColumn} | null,
 // message}: the shape the server's CompileError has.
@@ -54,6 +56,9 @@ let order = [];            // library modules in dependency order
 let imports = {};          // library module -> modules it imports
 let setVersion;
 const loaded = new Set();  // library modules whose interfaces the compiler has
+const unindexed = new Set();       // loaded library modules not yet in `names`
+const names = new Map();           // identifier -> [{moduleName, typeSignature}] over the libraries
+let sessionImports = [];           // what the last compiled session imports, for ranking hits
 const stdout = [];
 const spent = { fetchMs: 0, fetched: 0 };  // interfaces fetched during the current request
 
@@ -114,7 +119,7 @@ async function ensure(modules) {
   spent.fetchMs += Math.round(performance.now() - t0);
   spent.fetched += todo.size;
   const r = step({ cmd: 'loadExterns', modules: order.filter(m => todo.has(m)) });
-  if (r.ok) for (const m of todo) loaded.add(m);
+  if (r.ok) for (const m of todo) { loaded.add(m); unindexed.add(m); }
   return { ...r, fetched: todo.size };
 }
 
@@ -185,7 +190,51 @@ async function compileModule(file, text) {
   return r;
 }
 
+/** Every name a module's model gives a type to: values, class members, constructors. */
+function signaturesOf(m) {
+  const out = [];
+  for (const v of m.values ?? []) out.push([v.name, v.type]);
+  for (const c of m.classes ?? []) for (const member of c.members ?? []) out.push([member.name, member.type]);
+  for (const t of m.types ?? []) {
+    const result = [t.name, ...(t.params ?? [])].join(' ');
+    for (const c of t.constructors ?? []) {
+      const fields = (c.fields ?? []).map(f => (/\s/.test(f) ? `(${f})` : f));
+      out.push([c.name, [...fields, result].join(' -> ')]);
+    }
+  }
+  return out;
+}
+
+/** The type of a name: the session's own first, then libraries the session imports, then any
+ *  library loaded so far. */
+function typeOf({ name }) {
+  if (unindexed.size) {
+    const r = step({ cmd: 'model', modules: [...unindexed] });
+    if (r.ok) {
+      for (const m of r.model.modules) {
+        for (const [n, typeSignature] of signaturesOf(m)) {
+          if (!names.has(n)) names.set(n, []);
+          names.get(n).push({ moduleName: m.name, typeSignature });
+        }
+      }
+      unindexed.clear();
+    }
+  }
+  const hits = [];
+  const session = step({ cmd: 'model', modules: ['Main', 'Playground.User'] });
+  if (session.ok) {
+    for (const m of session.model.modules) {
+      if (m.name !== 'Main' && m.name !== 'Playground.User') continue;
+      for (const [n, typeSignature] of signaturesOf(m)) if (n === name) hits.push({ identifier: name, moduleName: m.name, typeSignature });
+    }
+  }
+  const rank = h => { const i = sessionImports.indexOf(h.moduleName); return i < 0 ? sessionImports.length : i; };
+  const library = (names.get(name) ?? []).map(h => ({ identifier: name, ...h })).sort((a, b) => rank(a) - rank(b));
+  return { ok: true, hits: [...hits, ...library] };
+}
+
 async function compile({ user, main }) {
+  sessionImports = [...new Set([...importsOf(user), ...importsOf(main)])];
   const timings = {};
   let t = performance.now();
   const lap = name => { const now = performance.now(); timings[name] = Math.round(now - t); t = now; };
@@ -222,6 +271,7 @@ onmessage = ({ data }) => {
     try {
       const result = data.type === 'init' ? await init()
         : data.type === 'compile' ? await compile(data)
+        : data.type === 'typeOf' ? typeOf(data)
         : { ok: false, errors: [internal(`unknown request ${data.type}`)] };
       postMessage({ id: data.id, ...result, ms: Math.round(performance.now() - t0), interfaces: { ...spent } });
     } catch (e) {

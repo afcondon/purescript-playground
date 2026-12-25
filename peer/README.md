@@ -18,7 +18,7 @@ sessions and the conch. `index.html` talks to the server as before;
 |---|---|---|
 | synthesis of `Playground.User` + `Main` | `Playground.Synthesize` (shared) | the same module |
 | compile | `spago bundle` in a workspace | `purs-repl-core.wasm` in a worker, one module at a time |
-| per-cell types | `purs ide` sidecar | the compiler's own `model` of `Main` |
+| per-cell types, hover types | `purs ide` sidecar | the compiler's own `model` of the modules |
 | packages | the runtime workspace | the same set, compiled ahead by `build-assets.mjs` |
 | running | one bundled script in a worker | the emitted ES modules, imported in the same worker |
 | the session | the server's store | this browser's `localStorage` |
@@ -47,8 +47,10 @@ worker and `registry.js` is its file (BSD-3-Clause, licence beside this file).
 - **Errors are parsed from the compiler's rendered text**, since the reactor
   does not return them structured. Position and code survive; it is a parser
   of prose all the same.
-- **Hover types, completion and type search** (`/ide/*`) have no equivalent
-  yet. The reactor has `complete` and `:type`.
+- **Hover types** come from the compiler's `model` of the loaded modules.
+  A class member's type is shown without its class constraint
+  (`pure :: a -> f a`). **Completion and type search** have no equivalent
+  yet; the reactor has `complete`.
 - **Packages are fixed at build time.** The kernel can install from the
   registry in the page; that is not wired in.
 - **Libraries are served one file a module**, not bundled.

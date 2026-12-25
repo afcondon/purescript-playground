@@ -30987,7 +30987,14 @@
       const word = text6.slice(start4 - line.from, end - line.from);
       if (!word || !isWordChar(word[0])) return null;
       let hits = [];
-      try {
+      const peer = typeof window !== "undefined" && (window.ATELIER_BACKEND === "wasm" || new URLSearchParams(window.location.search).get("backend") === "wasm");
+      if (peer) {
+        try {
+          hits = await window.__atelierTypeOf(word);
+        } catch (_) {
+          return null;
+        }
+      } else try {
         const resp = await fetch(IDE_TYPE_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -36683,6 +36690,15 @@
   var _warm = () => {
     start2();
   };
+  if (typeof window !== "undefined") {
+    window.__atelierTypeOf = async (name17) => {
+      if (!ready) return [];
+      const up = await ready;
+      if (!up.ok) return [];
+      const r = await send({ type: "typeOf", name: name17 });
+      return r.ok ? r.hits ?? [] : [];
+    };
+  }
   var KEY = "atelier.session.v1";
   var _save = (json2) => () => {
     try {
