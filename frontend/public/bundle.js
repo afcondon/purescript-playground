@@ -36644,6 +36644,12 @@
       ready = null;
     });
     ready = send({ type: "init" });
+    const boot = document.getElementById("atelier-boot");
+    ready.then((up) => {
+      if (!boot) return;
+      if (up.ok) boot.remove();
+      else boot.textContent = "The compiler did not start: " + (up.errors?.[0]?.message ?? "see the console");
+    });
     return ready;
   }
   var outcome = (r, js) => ({
@@ -36664,14 +36670,14 @@
     const absolute = (text6, overrides) => text6.replace(/from "\.\.\/([^"/]+)\/index\.js"/g, (_, mod5) => `from "${overrides[mod5] ?? `${output2}${mod5}/index.js`}"`);
     const userUrl = blobUrl(absolute(js.user, {}));
     const mainUrl = blobUrl(absolute(js.main, { "Playground.User": userUrl }));
-    return `import(${JSON.stringify(mainUrl)}).then(m => m.main()).catch(e =>
+    return `import(${JSON.stringify(mainUrl)}).then(m => { self.postMessage({ type: 'loaded' }); m.main(); }).catch(e =>
     self.postMessage({ type: 'error', message: String(e && e.stack || e) }));`;
   }
   var _compile = (user) => (main3) => async () => {
     const up = await start2();
     if (!up.ok) return outcome(up, null);
     const r = await send({ type: "compile", user, main: main3 });
-    if (typeof console !== "undefined") console.debug("atelier: compiled in", r.ms, "ms", r.timings);
+    console.debug(`atelier: compiled in ${r.ms} ms ${JSON.stringify(r.timings ?? {})}; ${r.interfaces?.fetched ?? 0} interfaces fetched in ${r.interfaces?.fetchMs ?? 0} ms; compiler start ${up.ms} ms ${JSON.stringify(up.timings ?? {})}`);
     return outcome(r, r.ok && r.js ? link3(r.js) : null);
   };
   var _warm = () => {
@@ -44914,6 +44920,13 @@
     };
     return Emit2;
   })();
+  var Loaded = /* @__PURE__ */ (function() {
+    function Loaded2() {
+    }
+    ;
+    Loaded2.value = new Loaded2();
+    return Loaded2;
+  })();
   var Done3 = /* @__PURE__ */ (function() {
     function Done4() {
     }
@@ -44954,7 +44967,7 @@
         return Nothing.value;
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Worker (line 57, column 5 - line 59, column 24): " + [v3.constructor.name]);
+      throw new Error("Failed pattern match at Playground.Frontend.Worker (line 59, column 5 - line 61, column 24): " + [v3.constructor.name]);
     };
     var v = readField("type");
     if (v instanceof Nothing) {
@@ -44972,6 +44985,10 @@
         return new Unknown("emit missing id or value");
       }
       ;
+      if (v.value0 === "loaded") {
+        return Loaded.value;
+      }
+      ;
       if (v.value0 === "done") {
         return Done3.value;
       }
@@ -44986,13 +45003,13 @@
           return new WorkerError("(no message)");
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Worker (line 50, column 16 - line 52, column 44): " + [v1.constructor.name]);
+        throw new Error("Failed pattern match at Playground.Frontend.Worker (line 52, column 16 - line 54, column 44): " + [v1.constructor.name]);
       }
       ;
       return new Unknown(v.value0);
     }
     ;
-    throw new Error("Failed pattern match at Playground.Frontend.Worker (line 43, column 15 - line 53, column 27): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Playground.Frontend.Worker (line 44, column 15 - line 55, column 27): " + [v.constructor.name]);
   };
   var spawnWorker = function(onMessage) {
     return _spawnWorker(function($22) {
@@ -45077,7 +45094,8 @@
   var slot1 = /* @__PURE__ */ slot2(moduleEditorIsSymbol)(ordUnit);
   var tell3 = /* @__PURE__ */ tell2();
   var tell1 = /* @__PURE__ */ tell3(moduleEditorIsSymbol)(ordUnit);
-  var for_7 = /* @__PURE__ */ for_(applicativeHalogenM)(foldableArray);
+  var for_7 = /* @__PURE__ */ for_(applicativeHalogenM);
+  var for_14 = /* @__PURE__ */ for_7(foldableArray);
   var cellEditorIsSymbol = {
     reflectSymbol: function() {
       return "cellEditor";
@@ -45109,6 +45127,7 @@
     }
   })(eqBoolean))));
   var $$delete5 = /* @__PURE__ */ $$delete(ordString);
+  var for_24 = /* @__PURE__ */ for_7(foldableMaybe);
   var show13 = /* @__PURE__ */ show(showMilliseconds);
   var DiffAppend = /* @__PURE__ */ (function() {
     function DiffAppend2(value0) {
@@ -45312,6 +45331,13 @@
     WorkerTimeout2.value = new WorkerTimeout2();
     return WorkerTimeout2;
   })();
+  var LibrariesTimeout = /* @__PURE__ */ (function() {
+    function LibrariesTimeout2() {
+    }
+    ;
+    LibrariesTimeout2.value = new LibrariesTimeout2();
+    return LibrariesTimeout2;
+  })();
   var WsOpened = /* @__PURE__ */ (function() {
     function WsOpened2() {
     }
@@ -45405,8 +45431,8 @@
   };
   var visibilityFromHide = function(hide) {
     var tokens = (function() {
-      var $320 = hide === "";
-      if ($320) {
+      var $323 = hide === "";
+      if ($323) {
         return [];
       }
       ;
@@ -45477,7 +45503,7 @@
           return pure31(unit);
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1108, column 3 - line 1110, column 25): " + [s.worker.constructor.name]);
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1135, column 3 - line 1137, column 25): " + [s.worker.constructor.name]);
       })())(function() {
         return discard8((function() {
           if (s.workerSub instanceof Just) {
@@ -45488,7 +45514,7 @@
             return pure31(unit);
           }
           ;
-          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1111, column 3 - line 1113, column 25): " + [s.workerSub.constructor.name]);
+          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1138, column 3 - line 1140, column 25): " + [s.workerSub.constructor.name]);
         })())(function() {
           return discard8((function() {
             if (s.workerTimeout instanceof Just) {
@@ -45499,21 +45525,21 @@
               return pure31(unit);
             }
             ;
-            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1114, column 3 - line 1116, column 25): " + [s.workerTimeout.constructor.name]);
+            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1141, column 3 - line 1143, column 25): " + [s.workerTimeout.constructor.name]);
           })())(function() {
             return modify_4(function(v) {
-              var $328 = {};
-              for (var $329 in v) {
-                if ({}.hasOwnProperty.call(v, $329)) {
-                  $328[$329] = v[$329];
+              var $331 = {};
+              for (var $332 in v) {
+                if ({}.hasOwnProperty.call(v, $332)) {
+                  $331[$332] = v[$332];
                 }
                 ;
               }
               ;
-              $328.worker = Nothing.value;
-              $328.workerSub = Nothing.value;
-              $328.workerTimeout = Nothing.value;
-              return $328;
+              $331.worker = Nothing.value;
+              $331.workerSub = Nothing.value;
+              $331.workerTimeout = Nothing.value;
+              return $331;
             });
           });
         });
@@ -45536,10 +45562,10 @@
         return v1.value0;
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1566, column 16 - line 1568, column 24): " + [v1.constructor.name]);
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1597, column 16 - line 1599, column 24): " + [v1.constructor.name]);
     }
     ;
-    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1564, column 23 - line 1568, column 24): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1595, column 23 - line 1599, column 24): " + [v.constructor.name]);
   };
   var stateIdleMsFor = function(state3) {
     if (state3.conch.holder instanceof Nothing) {
@@ -45550,7 +45576,7 @@
       return state3.conch.lastActivityAt;
     }
     ;
-    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1191, column 24 - line 1193, column 39): " + [state3.conch.holder.constructor.name]);
+    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1222, column 24 - line 1224, column 39): " + [state3.conch.holder.constructor.name]);
   };
   var sendClientMsg = function(dictMonadAff) {
     var liftEffect8 = liftEffect(monadEffectHalogenM(dictMonadAff.MonadEffect0()));
@@ -45564,7 +45590,7 @@
           return liftEffect8(send2(s.ws.value0)(stringify(encode2(clientMsgCodec)(msg))));
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 945, column 3 - line 948, column 66): " + [s.ws.constructor.name]);
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 972, column 3 - line 975, column 66): " + [s.ws.constructor.name]);
       });
     };
   };
@@ -45572,8 +45598,8 @@
     return function(value1) {
       return function(label5) {
         return button([class_("runtime-btn" + (function() {
-          var $339 = state3.runtime === value1;
-          if ($339) {
+          var $342 = state3.runtime === value1;
+          if ($342) {
             return " runtime-active";
           }
           ;
@@ -45594,8 +45620,8 @@
     };
     var sc = forRuntime(state3.runtime);
     return section([class_("settings-panel")])([p([class_("settings-tagline")])([text5("A REPL for agents, with a window for humans. Auto-compiles 400ms after you stop typing.")]), div2([class_("settings-section")])([h3_([text5("Runtime")]), div2([class_("runtime-toggle")])([runtimeButton(state3)("browser")("Browser"), runtimeButton(state3)("node")("Node"), runtimeButton(state3)("purerl")("Purerl")])]), div2([class_("settings-section")])([h3_([text5("In scope \u2014 "), span3([class_("runtime-label")])([text5(sc.runtimeLabel)])]), div2([class_("in-scope-grid")])([renderList("Auto-imported (cells see these)")(sc.autoImports), renderList("Highlighted packages")(sc.highlightedPackages)]), (function() {
-      var $340 = $$null3(sc.notes);
-      if ($340) {
+      var $343 = $$null3(sc.notes);
+      if ($343) {
         return text5("");
       }
       ;
@@ -45613,7 +45639,7 @@
       return [pre([class_("runtime-error")])([text5("runtime: " + v.value0)])];
     }
     ;
-    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1614, column 22 - line 1619, column 6): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1645, column 22 - line 1650, column 6): " + [v.constructor.name]);
   };
   var renderConchBanner = function(state3) {
     if (state3.conchBanner instanceof Nothing) {
@@ -45626,7 +45652,7 @@
       })])([text5("\xD7")])]);
     }
     ;
-    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1175, column 27 - line 1185, column 8): " + [state3.conchBanner.constructor.name]);
+    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1206, column 27 - line 1216, column 8): " + [state3.conchBanner.constructor.name]);
   };
   var remoteDiffers = function(s) {
     return function(r) {
@@ -45708,7 +45734,7 @@
                 };
               }
               ;
-              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1076, column 11 - line 1089, column 94): " + [v1.constructor.name]);
+              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1103, column 11 - line 1116, column 94): " + [v1.constructor.name]);
             }
             ;
           }
@@ -45739,17 +45765,17 @@
       })))(function(ws) {
         return bind26(subscribe2(v.emitter))(function(sub1) {
           return modify_4(function(v1) {
-            var $359 = {};
-            for (var $360 in v1) {
-              if ({}.hasOwnProperty.call(v1, $360)) {
-                $359[$360] = v1[$360];
+            var $362 = {};
+            for (var $363 in v1) {
+              if ({}.hasOwnProperty.call(v1, $363)) {
+                $362[$363] = v1[$363];
               }
               ;
             }
             ;
-            $359.ws = new Just(ws);
-            $359.wsSub = new Just(sub1);
-            return $359;
+            $362.ws = new Just(ws);
+            $362.wsSub = new Just(sub1);
+            return $362;
           });
         });
       });
@@ -45766,10 +45792,11 @@
         return v.value0.kind !== c.kind;
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 528, column 29 - line 530, column 37): " + [v.constructor.name]);
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 555, column 29 - line 557, column 37): " + [v.constructor.name]);
     };
     return localCompiler || (s.runtime !== s.lastSyncedRuntime || (length3(s.cells) !== size3(s.lastSyncedCells) || any2(cellStructureDiverged)(s.cells)));
   };
+  var librariesTimeoutMs = 6e4;
   var isVisible = function(v) {
     if (v instanceof KeyModule) {
       return function(v1) {
@@ -45841,7 +45868,7 @@
               return "";
             }
             ;
-            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1522, column 13 - line 1524, column 22): " + [v.constructor.name]);
+            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1553, column 13 - line 1555, column 22): " + [v.constructor.name]);
           })();
           return label4([class_("cell-form-field")])([span3([class_("cell-form-label")])([text5(spec.name)]), inputForKind1(c)(spec)(raw)]);
         };
@@ -45862,7 +45889,7 @@
             return empty2;
           }
           ;
-          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1510, column 14 - line 1512, column 25): " + [v.constructor.name]);
+          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1541, column 14 - line 1543, column 25): " + [v.constructor.name]);
         })();
         return div2([class_("cell-form")])(map56(renderFormField1(c)(existing))(specs));
       };
@@ -45887,7 +45914,7 @@
         return false;
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1272, column 21 - line 1274, column 24): " + [state3.conch.holder.constructor.name]);
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1303, column 21 - line 1305, column 24): " + [state3.conch.holder.constructor.name]);
     })();
     var idleMs = stateIdleMsFor(state3);
     var iHold = iHoldConch(state3);
@@ -45910,7 +45937,7 @@
         return "conch-observing";
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1285, column 7 - line 1289, column 40): ");
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1316, column 7 - line 1320, column 40): ");
     })();
     var forceable = somebodyElseHolds && idleMs > 6e4;
     var status = (function() {
@@ -45934,7 +45961,7 @@
         return "Observing";
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1279, column 7 - line 1284, column 34): ");
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1310, column 7 - line 1315, column 34): ");
     })();
     var title4 = (function() {
       if (iHold) {
@@ -45953,7 +45980,7 @@
         return "Another viewer holds the conch. Click to request it.";
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1290, column 7 - line 1294, column 77): ");
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1321, column 7 - line 1325, column 77): ");
     })();
     var action2 = (function() {
       if (iHold) {
@@ -45968,7 +45995,7 @@
         return RequestConchAction.value;
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1295, column 7 - line 1298, column 41): ");
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1326, column 7 - line 1329, column 41): ");
     })();
     return button([class_("title-conch " + stateCls), title2(title4), onClick(function(v) {
       return action2;
@@ -46027,7 +46054,7 @@
       return "Another viewer holds the conch. Request it to write.";
     }
     ;
-    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 781, column 25 - line 783, column 67): " + [held.holder.constructor.name]);
+    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 808, column 25 - line 810, column 67): " + [held.holder.constructor.name]);
   };
   var httpJson = function(dictMonadAff) {
     var liftAff2 = liftAff(monadAffHalogenM(dictMonadAff));
@@ -46044,7 +46071,7 @@
                 return [new RequestHeader("X-Atelier-Subscriber-Id", unSubscriberId(s.myId.value0))];
               }
               ;
-              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 751, column 19 - line 753, column 86): " + [s.myId.constructor.name]);
+              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 778, column 19 - line 780, column 86): " + [s.myId.constructor.name]);
             })();
             return bind26(liftAff2(request3({
               username: defaultRequest.username,
@@ -46055,8 +46082,8 @@
               url,
               responseFormat: json,
               content: (function() {
-                var $391 = $$null2(bodyJson);
-                if ($391) {
+                var $394 = $$null2(bodyJson);
+                if ($394) {
                   return Nothing.value;
                 }
                 ;
@@ -46080,20 +46107,20 @@
                       return conchHeldMessage(v2.value0);
                     }
                     ;
-                    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 765, column 22 - line 767, column 50): " + [v2.constructor.name]);
+                    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 792, column 22 - line 794, column 50): " + [v2.constructor.name]);
                   })();
                   return discard8(modify_4(function(v2) {
-                    var $398 = {};
-                    for (var $399 in v2) {
-                      if ({}.hasOwnProperty.call(v2, $399)) {
-                        $398[$399] = v2[$399];
+                    var $401 = {};
+                    for (var $402 in v2) {
+                      if ({}.hasOwnProperty.call(v2, $402)) {
+                        $401[$402] = v2[$402];
                       }
                       ;
                     }
                     ;
-                    $398.conchBanner = new Just(banner);
-                    $398.compiling = false;
-                    return $398;
+                    $401.conchBanner = new Just(banner);
+                    $401.compiling = false;
+                    return $401;
                   }))(function() {
                     return pure31(new Left("conch-held: " + banner));
                   });
@@ -46109,17 +46136,17 @@
                     return pure31(new Right(v.value0));
                   }
                   ;
-                  throw new Error("Failed pattern match at Playground.Frontend.Shell (line 771, column 40 - line 773, column 44): " + [v.constructor.name]);
+                  throw new Error("Failed pattern match at Playground.Frontend.Shell (line 798, column 40 - line 800, column 44): " + [v.constructor.name]);
                 }
                 ;
                 if (otherwise) {
                   return pure31(new Left("HTTP " + show6(result.value0.status)));
                 }
                 ;
-                throw new Error("Failed pattern match at Playground.Frontend.Shell (line 763, column 16 - line 774, column 58): " + [result.value0.status.constructor.name]);
+                throw new Error("Failed pattern match at Playground.Frontend.Shell (line 790, column 16 - line 801, column 58): " + [result.value0.status.constructor.name]);
               }
               ;
-              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 761, column 3 - line 774, column 58): " + [result.constructor.name]);
+              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 788, column 3 - line 801, column 58): " + [result.constructor.name]);
             });
           });
         };
@@ -46153,7 +46180,7 @@
                   return;
                 }
                 ;
-                throw new Error("Failed pattern match at Playground.Frontend.Shell (line 656, column 5 - line 659, column 31): " + [i2.constructor.name]);
+                throw new Error("Failed pattern match at Playground.Frontend.Shell (line 683, column 5 - line 686, column 31): " + [i2.constructor.name]);
               }
               ;
               while (!$tco_done) {
@@ -46192,7 +46219,7 @@
                 return;
               }
               ;
-              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 647, column 5 - line 651, column 31): " + [i2.constructor.name]);
+              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 674, column 5 - line 678, column 31): " + [i2.constructor.name]);
             }
             ;
             while (!$tco_done1) {
@@ -46219,8 +46246,8 @@
       var endLine = oldLen - suffix | 0;
       var newSlice = slice(prefix)(newLen - suffix | 0)(newLines);
       var text6 = joinWith("\n")(newSlice);
-      var $408 = endLine < startLine || $$null2(text6);
-      if ($408) {
+      var $411 = endLine < startLine || $$null2(text6);
+      if ($411) {
         return DiffFullReplace.value;
       }
       ;
@@ -46251,7 +46278,7 @@
           return httpJson1(POST2.value)(backendUrl + "/session/module")(stringify(encodeJsonObject([new Tuple("source", $$new2)])));
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 579, column 3 - line 588, column 60): " + [v.constructor.name]);
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 606, column 3 - line 615, column 60): " + [v.constructor.name]);
       };
     };
   };
@@ -46265,8 +46292,8 @@
           ;
           return "no";
         })() + (function() {
-          var $415 = currentRuntime === label5;
-          if ($415) {
+          var $418 = currentRuntime === label5;
+          if ($418) {
             return " compat-current";
           }
           ;
@@ -46284,8 +46311,8 @@
   var renderStarterOption = function(state3) {
     return function(s) {
       return button([class_("starter-option" + (function() {
-        var $417 = state3.starterKey === s.key;
-        if ($417) {
+        var $420 = state3.starterKey === s.key;
+        if ($420) {
           return " current";
         }
         ;
@@ -46306,7 +46333,7 @@
         return "Starter \u25BE";
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1347, column 18 - line 1349, column 27): " + [v.constructor.name]);
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1378, column 18 - line 1380, column 27): " + [v.constructor.name]);
     })();
     return div2([class_("starter-dropdown")])([button([class_("starter-btn"), onClick(function(v) {
       return ToggleStarterMenu.value;
@@ -46449,13 +46476,13 @@
         };
       };
       if (e.filename instanceof Just && e.position instanceof Just) {
-        var $435 = endsWith2("Playground/User.purs")(e.filename.value0);
-        if ($435) {
+        var $438 = endsWith2("Playground/User.purs")(e.filename.value0);
+        if ($438) {
           return "module \u25B8 line " + show6(e.position.value0.startLine);
         }
         ;
-        var $436 = endsWith2("Main.purs")(e.filename.value0);
-        if ($436) {
+        var $439 = endsWith2("Main.purs")(e.filename.value0);
+        if ($439) {
           var v = findCellAt(state3.cellRanges)(e.position.value0.startLine);
           if (v instanceof Just) {
             return "cell " + (v.value0.id + (" \u25B8 line " + show6((e.position.value0.startLine - v.value0.startLine | 0) + 1 | 0)));
@@ -46465,7 +46492,7 @@
             return "synthesis \u25B8 Main.purs line " + show6(e.position.value0.startLine);
           }
           ;
-          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1714, column 9 - line 1719, column 71): " + [v.constructor.name]);
+          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1745, column 9 - line 1750, column 71): " + [v.constructor.name]);
         }
         ;
         return e.filename.value0;
@@ -46484,8 +46511,8 @@
   var renderErrorPanel = function(state3) {
     var row = function(r) {
       return div2([class_("error-row error-" + r.kind)])([div2([class_("error-head")])([span3([class_("error-kind")])([text5(r.kind)]), span3([class_("error-target")])([text5(r.target)]), (function() {
-        var $444 = r.code === "";
-        if ($444) {
+        var $447 = r.code === "";
+        if ($447) {
           return text5("");
         }
         ;
@@ -46507,7 +46534,7 @@
         return [];
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1651, column 20 - line 1654, column 20): " + [state3.transportError.constructor.name]);
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1682, column 20 - line 1685, column 20): " + [state3.transportError.constructor.name]);
     })();
     var compileRows = map56(attributedRow(state3)("compile"))(state3.errors);
     var rows4 = append14(transportRow)(append14(compileRows)(warningRows));
@@ -46583,7 +46610,7 @@
                 return span3([class_("muted")])([text5("\u2014")]);
               }
               ;
-              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1606, column 25 - line 1611, column 66): " + [v.constructor.name]);
+              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1637, column 25 - line 1642, column 66): " + [v.constructor.name]);
             };
           };
           var renderType = function(st) {
@@ -46599,7 +46626,7 @@
                 return span3([class_("muted gutter-type")])([text5("\u2014")]);
               }
               ;
-              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1600, column 24 - line 1605, column 78): " + [v.constructor.name]);
+              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1631, column 24 - line 1636, column 78): " + [v.constructor.name]);
             };
           };
           return div2([class_("gutter-row " + cellColorClass(idx))])([span3([class_("gutter-cell-id")])([text5(c.id)]), div2([class_("gutter-body")])([renderType(state3)(c), renderValue(state3)(c)])]);
@@ -46612,8 +46639,8 @@
     return function(state3) {
       var maybeRow = function(idx) {
         return function(c) {
-          var $452 = c.kind === "expr";
-          if ($452) {
+          var $455 = c.kind === "expr";
+          if ($455) {
             return new Just(renderCellResult1(state3)(idx)(c));
           }
           ;
@@ -46647,7 +46674,7 @@
               return "";
             }
             ;
-            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1641, column 14 - line 1643, column 18): " + [v.constructor.name]);
+            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1672, column 14 - line 1674, column 18): " + [v.constructor.name]);
           })();
           return div2([class_("render-row " + cellColorClass(idx))])([slot_22(_render)(c.id)(component1)({
             json: cellJson
@@ -46661,8 +46688,8 @@
     return function(state3) {
       var maybeRow = function(idx) {
         return function(c) {
-          var $455 = c.kind === "expr";
-          if ($455) {
+          var $458 = c.kind === "expr";
+          if ($458) {
             return new Just(renderCellVisual1(state3)(idx)(c));
           }
           ;
@@ -46695,7 +46722,7 @@
         return bind26(get7)(function(s) {
           var partition3 = partitionErrorsByEditor(errs)(cellRanges);
           return discard8(tell1(_moduleEditor)(unit)(SetErrors.create(partition3.moduleSpans)))(function() {
-            return for_7(s.cells)(function(c) {
+            return for_14(s.cells)(function(c) {
               var spans = fromMaybe([])(lookup11(c.id)(partition3.cellSpans));
               return tell22(_cellEditor)(c.id)(SetErrors.create(spans));
             });
@@ -46722,7 +46749,7 @@
               return false;
             }
             ;
-            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1434, column 22 - line 1436, column 25): " + [formSpecs.constructor.name]);
+            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1465, column 22 - line 1467, column 25): " + [formSpecs.constructor.name]);
           })();
           var showAsForm = c.form && formEligible;
           var bodyHtml = (function() {
@@ -46739,8 +46766,8 @@
             });
           })();
           return div2([class_("cell-row " + (cellColorClass(idx) + ((function() {
-            var $466 = c.kind === "let";
-            if ($466) {
+            var $469 = c.kind === "let";
+            if ($469) {
               return " cell-row-let";
             }
             ;
@@ -46754,8 +46781,8 @@
           })())))])([div2([class_("cell-meta")])(append14([span3([class_("cell-id")])([text5(c.id)]), button([class_("cell-kind-btn cell-kind-" + c.kind), onClick(function(v) {
             return new ToggleCellKind(c.id);
           }), title2((function() {
-            var $468 = c.kind === "let";
-            if ($468) {
+            var $471 = c.kind === "let";
+            if ($471) {
               return "let-cell (splices verbatim; no gutter output). Click to switch to expr.";
             }
             ;
@@ -46844,7 +46871,7 @@
     return bind26(get7)(function(s) {
       var editable2 = iHoldConch(s);
       return bind26(tell1(_moduleEditor)(unit)(SetEditable.create(editable2)))(function() {
-        return for_7(s.cells)(function(c) {
+        return for_14(s.cells)(function(c) {
           return tell22(_cellEditor)(c.id)(SetEditable.create(editable2));
         });
       });
@@ -46857,37 +46884,45 @@
     return function(js) {
       return discard8(teardownExecution1)(function() {
         return discard8(modify_4(function(v) {
-          var $478 = {};
-          for (var $479 in v) {
-            if ({}.hasOwnProperty.call(v, $479)) {
-              $478[$479] = v[$479];
+          var $481 = {};
+          for (var $482 in v) {
+            if ({}.hasOwnProperty.call(v, $482)) {
+              $481[$482] = v[$482];
             }
             ;
           }
           ;
-          $478.cellResults = empty2;
-          return $478;
+          $481.cellResults = empty2;
+          return $481;
         }))(function() {
           return bind26(liftEffect8(create3))(function(v) {
             return bind26(subscribe2(map120(HandleWorkerMessage.create)(v.emitter)))(function(subId) {
               return bind26(liftEffect8(spawnWorker(notify(v.listener))))(function(worker2) {
                 return discard8(liftEffect8(postJs(worker2)(js)))(function() {
-                  return bind26(fork2(discard8(liftAff2(delay(workerTimeoutMs)))(function() {
-                    return handleAction2(dictMonadAff)(WorkerTimeout.value);
-                  })))(function(timeoutId) {
+                  return bind26(fork2((function() {
+                    if (localCompiler) {
+                      return discard8(liftAff2(delay(librariesTimeoutMs)))(function() {
+                        return handleAction2(dictMonadAff)(LibrariesTimeout.value);
+                      });
+                    }
+                    ;
+                    return discard8(liftAff2(delay(workerTimeoutMs)))(function() {
+                      return handleAction2(dictMonadAff)(WorkerTimeout.value);
+                    });
+                  })()))(function(timeoutId) {
                     return modify_4(function(v1) {
-                      var $482 = {};
-                      for (var $483 in v1) {
-                        if ({}.hasOwnProperty.call(v1, $483)) {
-                          $482[$483] = v1[$483];
+                      var $486 = {};
+                      for (var $487 in v1) {
+                        if ({}.hasOwnProperty.call(v1, $487)) {
+                          $486[$487] = v1[$487];
                         }
                         ;
                       }
                       ;
-                      $482.worker = new Just(worker2);
-                      $482.workerSub = new Just(subId);
-                      $482.workerTimeout = new Just(timeoutId);
-                      return $482;
+                      $486.worker = new Just(worker2);
+                      $486.workerSub = new Just(subId);
+                      $486.workerTimeout = new Just(timeoutId);
+                      return $486;
                     });
                   });
                 });
@@ -46913,22 +46948,22 @@
           return true;
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 545, column 29 - line 547, column 24): " + [v.constructor.name]);
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 572, column 29 - line 574, column 24): " + [v.constructor.name]);
       };
       var cellsDirty = filter(cellSourceChanged)(s.cells);
-      var $489 = !moduleDirty && $$null3(cellsDirty);
-      if ($489) {
+      var $493 = !moduleDirty && $$null3(cellsDirty);
+      if ($493) {
         return modify_4(function(v) {
-          var $490 = {};
-          for (var $491 in v) {
-            if ({}.hasOwnProperty.call(v, $491)) {
-              $490[$491] = v[$491];
+          var $494 = {};
+          for (var $495 in v) {
+            if ({}.hasOwnProperty.call(v, $495)) {
+              $494[$495] = v[$495];
             }
             ;
           }
           ;
-          $490.compiling = false;
-          return $490;
+          $494.compiling = false;
+          return $494;
         });
       }
       ;
@@ -46949,36 +46984,36 @@
           ;
           if (lastResp instanceof Just && lastResp.value0 instanceof Left) {
             return modify_4(function(v) {
-              var $497 = {};
-              for (var $498 in v) {
-                if ({}.hasOwnProperty.call(v, $498)) {
-                  $497[$498] = v[$498];
+              var $501 = {};
+              for (var $502 in v) {
+                if ({}.hasOwnProperty.call(v, $502)) {
+                  $501[$502] = v[$502];
                 }
                 ;
               }
               ;
-              $497.compiling = false;
-              $497.transportError = new Just(lastResp.value0.value0);
-              return $497;
+              $501.compiling = false;
+              $501.transportError = new Just(lastResp.value0.value0);
+              return $501;
             });
           }
           ;
           if (lastResp instanceof Nothing) {
             return modify_4(function(v) {
-              var $502 = {};
-              for (var $503 in v) {
-                if ({}.hasOwnProperty.call(v, $503)) {
-                  $502[$503] = v[$503];
+              var $506 = {};
+              for (var $507 in v) {
+                if ({}.hasOwnProperty.call(v, $507)) {
+                  $506[$507] = v[$507];
                 }
                 ;
               }
               ;
-              $502.compiling = false;
-              return $502;
+              $506.compiling = false;
+              return $506;
             });
           }
           ;
-          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 559, column 7 - line 563, column 53): " + [lastResp.constructor.name]);
+          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 586, column 7 - line 590, column 53): " + [lastResp.constructor.name]);
         });
       });
     };
@@ -47016,17 +47051,17 @@
       return bind26(httpJson1(POST2.value)(backendUrl + "/session/compile")(bodyJson))(function(result) {
         if (result instanceof Left) {
           return modify_4(function(v) {
-            var $507 = {};
-            for (var $508 in v) {
-              if ({}.hasOwnProperty.call(v, $508)) {
-                $507[$508] = v[$508];
+            var $511 = {};
+            for (var $512 in v) {
+              if ({}.hasOwnProperty.call(v, $512)) {
+                $511[$512] = v[$512];
               }
               ;
             }
             ;
-            $507.compiling = false;
-            $507.transportError = new Just(result.value0);
-            return $507;
+            $511.compiling = false;
+            $511.transportError = new Just(result.value0);
+            return $511;
           });
         }
         ;
@@ -47034,7 +47069,7 @@
           return applyCompileResponse(dictMonadAff)(result.value0);
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 691, column 5 - line 694, column 46): " + [result.constructor.name]);
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 718, column 5 - line 721, column 46): " + [result.constructor.name]);
       });
     };
   };
@@ -47048,16 +47083,16 @@
         ;
         if (stored instanceof Just) {
           return modify_4(function(v) {
-            var $515 = {};
-            for (var $516 in v) {
-              if ({}.hasOwnProperty.call(v, $516)) {
-                $515[$516] = v[$516];
+            var $519 = {};
+            for (var $520 in v) {
+              if ({}.hasOwnProperty.call(v, $520)) {
+                $519[$520] = v[$520];
               }
               ;
             }
             ;
-            $515.moduleSource = stored.value0.module.source;
-            $515.cells = map56(function(v1) {
+            $519.moduleSource = stored.value0.module.source;
+            $519.cells = map56(function(v1) {
               return {
                 id: v1.id,
                 kind: v1.kind,
@@ -47065,13 +47100,13 @@
                 form: v1.form
               };
             })(stored.value0.cells);
-            $515.nextCellId = length3(stored.value0.cells) + 1 | 0;
-            $515.runtime = stored.value0.runtime;
-            return $515;
+            $519.nextCellId = length3(stored.value0.cells) + 1 | 0;
+            $519.runtime = stored.value0.runtime;
+            return $519;
           });
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 841, column 3 - line 850, column 10): " + [stored.constructor.name]);
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 868, column 3 - line 877, column 10): " + [stored.constructor.name]);
       })())(function() {
         return discard8(syncEditorsEditable1)(function() {
           return handleAction2(dictMonadAff)(Compile.value);
@@ -47089,7 +47124,7 @@
         return v.value0 === "";
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 829, column 13 - line 831, column 22): " + [v.constructor.name]);
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 856, column 13 - line 858, column 22): " + [v.constructor.name]);
     };
     return bind26(liftAff(monadAffHalogenM(dictMonadAff))(request3({
       headers: defaultRequest.headers,
@@ -47113,8 +47148,8 @@
         }
         ;
         if (v instanceof Right) {
-          var $526 = $$null3(v.value0.cells) && v.value0.module.source === "module Scratch where\n\nimport Prelude\n";
-          if ($526) {
+          var $530 = $$null3(v.value0.cells) && v.value0.module.source === "module Scratch where\n\nimport Prelude\n";
+          if ($530) {
             return handleAction2(dictMonadAff)(Compile.value);
           }
           ;
@@ -47123,10 +47158,10 @@
           });
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 814, column 23 - line 826, column 63): " + [v.constructor.name]);
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 841, column 23 - line 853, column 63): " + [v.constructor.name]);
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 812, column 3 - line 826, column 63): " + [result.constructor.name]);
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 839, column 3 - line 853, column 63): " + [result.constructor.name]);
     });
   };
   var handleIncomingBroadcast = function(dictMonadAff) {
@@ -47146,17 +47181,17 @@
         if (v1 instanceof Right) {
           if (v1.value0 instanceof Welcome) {
             return discard8(modify_4(function(v2) {
-              var $535 = {};
-              for (var $536 in v2) {
-                if ({}.hasOwnProperty.call(v2, $536)) {
-                  $535[$536] = v2[$536];
+              var $539 = {};
+              for (var $540 in v2) {
+                if ({}.hasOwnProperty.call(v2, $540)) {
+                  $539[$540] = v2[$540];
                 }
                 ;
               }
               ;
-              $535.myId = new Just(v1.value0.value0.yourId);
-              $535.conch = v1.value0.value0.conch;
-              return $535;
+              $539.myId = new Just(v1.value0.value0.yourId);
+              $539.conch = v1.value0.value0.conch;
+              return $539;
             }))(function() {
               return discard8(applyRemote(dictMonadAff)(v1.value0.value0.snapshot))(function() {
                 return syncEditorsEditable1;
@@ -47166,16 +47201,16 @@
           ;
           if (v1.value0 instanceof Snapshot) {
             return discard8(modify_4(function(v2) {
-              var $540 = {};
-              for (var $541 in v2) {
-                if ({}.hasOwnProperty.call(v2, $541)) {
-                  $540[$541] = v2[$541];
+              var $544 = {};
+              for (var $545 in v2) {
+                if ({}.hasOwnProperty.call(v2, $545)) {
+                  $544[$545] = v2[$545];
                 }
                 ;
               }
               ;
-              $540.conch = v1.value0.value0.conch;
-              return $540;
+              $544.conch = v1.value0.value0.conch;
+              return $544;
             }))(function() {
               return bind26(get7)(function(s) {
                 return when20(remoteDiffers(s)(v1.value0.value0.snapshot))(applyRemote(dictMonadAff)(v1.value0.value0.snapshot));
@@ -47193,51 +47228,51 @@
                 return false;
               })();
               return discard8(modify_4(function(v2) {
-                var $552 = {};
-                for (var $553 in v2) {
-                  if ({}.hasOwnProperty.call(v2, $553)) {
-                    $552[$553] = v2[$553];
+                var $556 = {};
+                for (var $557 in v2) {
+                  if ({}.hasOwnProperty.call(v2, $557)) {
+                    $556[$557] = v2[$557];
                   }
                   ;
                 }
                 ;
-                $552.conch = v1.value0.value0.conch;
-                $552.requestingConch = (function() {
-                  var $549 = iHoldNow || !s.requestingConch;
-                  if ($549) {
+                $556.conch = v1.value0.value0.conch;
+                $556.requestingConch = (function() {
+                  var $553 = iHoldNow || !s.requestingConch;
+                  if ($553) {
                     return false;
                   }
                   ;
                   return s.requestingConch;
                 })();
-                $552.conchBackoffMs = (function() {
+                $556.conchBackoffMs = (function() {
                   if (iHoldNow) {
                     return 250;
                   }
                   ;
                   return s.conchBackoffMs;
                 })();
-                $552.conchBanner = (function() {
+                $556.conchBanner = (function() {
                   if (iHoldNow) {
                     return Nothing.value;
                   }
                   ;
                   return s.conchBanner;
                 })();
-                return $552;
+                return $556;
               }))(function() {
                 return syncEditorsEditable1;
               });
             });
           }
           ;
-          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 888, column 17 - line 911, column 28): " + [v1.value0.constructor.name]);
+          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 915, column 17 - line 938, column 28): " + [v1.value0.constructor.name]);
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 886, column 14 - line 911, column 28): " + [v1.constructor.name]);
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 913, column 14 - line 938, column 28): " + [v1.constructor.name]);
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 884, column 31 - line 911, column 28): " + [v.constructor.name]);
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 911, column 31 - line 938, column 28): " + [v.constructor.name]);
     };
   };
   var handleAction2 = function(dictMonadAff) {
@@ -47250,24 +47285,24 @@
     var updateCell = function(id3) {
       return function(src9) {
         return function(cells3) {
-          return fromMaybe(cells3)(bind112(findIndex(function($712) {
+          return fromMaybe(cells3)(bind112(findIndex(function($722) {
             return /* @__PURE__ */ (function(v) {
               return v === id3;
             })((function(v) {
               return v.id;
-            })($712));
+            })($722));
           })(cells3))(function(idx) {
             return modifyAt(idx)(function(v) {
-              var $558 = {};
-              for (var $559 in v) {
-                if ({}.hasOwnProperty.call(v, $559)) {
-                  $558[$559] = v[$559];
+              var $562 = {};
+              for (var $563 in v) {
+                if ({}.hasOwnProperty.call(v, $563)) {
+                  $562[$563] = v[$563];
                 }
                 ;
               }
               ;
-              $558.source = src9;
-              return $558;
+              $562.source = src9;
+              return $562;
             })(cells3);
           }));
         };
@@ -47284,16 +47319,16 @@
       if (v instanceof Startup) {
         return bind26(liftEffect8(readHideParam))(function(hide) {
           return discard8(modify_4(function(v12) {
-            var $563 = {};
-            for (var $564 in v12) {
-              if ({}.hasOwnProperty.call(v12, $564)) {
-                $563[$564] = v12[$564];
+            var $567 = {};
+            for (var $568 in v12) {
+              if ({}.hasOwnProperty.call(v12, $568)) {
+                $567[$568] = v12[$568];
               }
               ;
             }
             ;
-            $563.visibility = visibilityFromHide(hide);
-            return $563;
+            $567.visibility = visibilityFromHide(hide);
+            return $567;
           }))(function() {
             if (localCompiler) {
               return discard8(liftEffect8(warm))(function() {
@@ -47310,16 +47345,16 @@
       ;
       if (v instanceof ModuleChanged) {
         return discard8(modify_4(function(v12) {
-          var $567 = {};
-          for (var $568 in v12) {
-            if ({}.hasOwnProperty.call(v12, $568)) {
-              $567[$568] = v12[$568];
+          var $571 = {};
+          for (var $572 in v12) {
+            if ({}.hasOwnProperty.call(v12, $572)) {
+              $571[$572] = v12[$572];
             }
             ;
           }
           ;
-          $567.moduleSource = v.value0;
-          return $567;
+          $571.moduleSource = v.value0;
+          return $571;
         }))(function() {
           return handleAction2(dictMonadAff)(ScheduleCompile.value);
         });
@@ -47327,16 +47362,16 @@
       ;
       if (v instanceof CellChanged) {
         return discard8(modify_4(function(s) {
-          var $571 = {};
-          for (var $572 in s) {
-            if ({}.hasOwnProperty.call(s, $572)) {
-              $571[$572] = s[$572];
+          var $575 = {};
+          for (var $576 in s) {
+            if ({}.hasOwnProperty.call(s, $576)) {
+              $575[$576] = s[$576];
             }
             ;
           }
           ;
-          $571.cells = updateCell(v.value0)(v.value1)(s.cells);
-          return $571;
+          $575.cells = updateCell(v.value0)(v.value1)(s.cells);
+          return $575;
         }))(function() {
           return handleAction2(dictMonadAff)(ScheduleCompile.value);
         });
@@ -47351,17 +47386,17 @@
             source: "",
             form: false
           };
-          var $576 = {};
-          for (var $577 in s) {
-            if ({}.hasOwnProperty.call(s, $577)) {
-              $576[$577] = s[$577];
+          var $580 = {};
+          for (var $581 in s) {
+            if ({}.hasOwnProperty.call(s, $581)) {
+              $580[$581] = s[$581];
             }
             ;
           }
           ;
-          $576.cells = snoc(s.cells)(newCell);
-          $576.nextCellId = s.nextCellId + 1 | 0;
-          return $576;
+          $580.cells = snoc(s.cells)(newCell);
+          $580.nextCellId = s.nextCellId + 1 | 0;
+          return $580;
         }))(function() {
           return handleAction2(dictMonadAff)(ScheduleCompile.value);
         });
@@ -47369,23 +47404,23 @@
       ;
       if (v instanceof RemoveCell) {
         return discard8(modify_4(function(s) {
-          var $579 = {};
-          for (var $580 in s) {
-            if ({}.hasOwnProperty.call(s, $580)) {
-              $579[$580] = s[$580];
+          var $583 = {};
+          for (var $584 in s) {
+            if ({}.hasOwnProperty.call(s, $584)) {
+              $583[$584] = s[$584];
             }
             ;
           }
           ;
-          $579.cells = filter(function($713) {
+          $583.cells = filter(function($723) {
             return (function(v2) {
               return v2 !== v.value0;
             })((function(v2) {
               return v2.id;
-            })($713));
+            })($723));
           })(s.cells);
-          $579.cellResults = $$delete5(v.value0)(s.cellResults);
-          return $579;
+          $583.cellResults = $$delete5(v.value0)(s.cellResults);
+          return $583;
         }))(function() {
           return handleAction2(dictMonadAff)(ScheduleCompile.value);
         });
@@ -47393,34 +47428,34 @@
       ;
       if (v instanceof ToggleCellKind) {
         return discard8(modify_4(function(s) {
-          var $587 = {};
-          for (var $588 in s) {
-            if ({}.hasOwnProperty.call(s, $588)) {
-              $587[$588] = s[$588];
+          var $591 = {};
+          for (var $592 in s) {
+            if ({}.hasOwnProperty.call(s, $592)) {
+              $591[$592] = s[$592];
             }
             ;
           }
           ;
-          $587.cells = map56(function(c) {
-            var $583 = c.id === v.value0;
-            if ($583) {
-              var $584 = {};
-              for (var $585 in c) {
-                if ({}.hasOwnProperty.call(c, $585)) {
-                  $584[$585] = c[$585];
+          $591.cells = map56(function(c) {
+            var $587 = c.id === v.value0;
+            if ($587) {
+              var $588 = {};
+              for (var $589 in c) {
+                if ({}.hasOwnProperty.call(c, $589)) {
+                  $588[$589] = c[$589];
                 }
                 ;
               }
               ;
-              $584.kind = flipKind(c.kind);
-              return $584;
+              $588.kind = flipKind(c.kind);
+              return $588;
             }
             ;
             return c;
           })(s.cells);
-          $587.cellResults = $$delete5(v.value0)(s.cellResults);
-          $587.cellTypes = $$delete5(v.value0)(s.cellTypes);
-          return $587;
+          $591.cellResults = $$delete5(v.value0)(s.cellResults);
+          $591.cellTypes = $$delete5(v.value0)(s.cellTypes);
+          return $591;
         }))(function() {
           return handleAction2(dictMonadAff)(ScheduleCompile.value);
         });
@@ -47428,12 +47463,12 @@
       ;
       if (v instanceof ToggleCellForm) {
         return bind26(get7)(function(s) {
-          var v12 = find2(function($714) {
+          var v12 = find2(function($724) {
             return (function(v2) {
               return v2 === v.value0;
             })((function(v2) {
               return v2.id;
-            })($714));
+            })($724));
           })(s.cells);
           if (v12 instanceof Nothing) {
             return pure31(unit);
@@ -47442,32 +47477,32 @@
           if (v12 instanceof Just) {
             var newForm = !v12.value0.form;
             return discard8(modify_4(function(st) {
-              var $596 = {};
-              for (var $597 in st) {
-                if ({}.hasOwnProperty.call(st, $597)) {
-                  $596[$597] = st[$597];
+              var $600 = {};
+              for (var $601 in st) {
+                if ({}.hasOwnProperty.call(st, $601)) {
+                  $600[$601] = st[$601];
                 }
                 ;
               }
               ;
-              $596.cells = map56(function(cc) {
-                var $592 = cc.id === v.value0;
-                if ($592) {
-                  var $593 = {};
-                  for (var $594 in cc) {
-                    if ({}.hasOwnProperty.call(cc, $594)) {
-                      $593[$594] = cc[$594];
+              $600.cells = map56(function(cc) {
+                var $596 = cc.id === v.value0;
+                if ($596) {
+                  var $597 = {};
+                  for (var $598 in cc) {
+                    if ({}.hasOwnProperty.call(cc, $598)) {
+                      $597[$598] = cc[$598];
                     }
                     ;
                   }
                   ;
-                  $593.form = newForm;
-                  return $593;
+                  $597.form = newForm;
+                  return $597;
                 }
                 ;
                 return cc;
               })(st.cells);
-              return $596;
+              return $600;
             }))(function() {
               var body2 = stringify(id2(singleton8("form")(id2(newForm))));
               if (localCompiler) {
@@ -47483,23 +47518,23 @@
                   return pure31(unit);
                 }
                 ;
-                throw new Error("Failed pattern match at Playground.Frontend.Shell (line 402, column 11 - line 404, column 32): " + [result.constructor.name]);
+                throw new Error("Failed pattern match at Playground.Frontend.Shell (line 408, column 11 - line 410, column 32): " + [result.constructor.name]);
               });
             });
           }
           ;
-          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 385, column 5 - line 404, column 32): " + [v12.constructor.name]);
+          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 391, column 5 - line 410, column 32): " + [v12.constructor.name]);
         });
       }
       ;
       if (v instanceof CellFormFieldChanged) {
         return bind26(get7)(function(s) {
-          var v12 = find2(function($715) {
+          var v12 = find2(function($725) {
             return (function(v22) {
               return v22 === v.value0;
             })((function(v22) {
               return v22.id;
-            })($715));
+            })($725));
           })(s.cells);
           if (v12 instanceof Nothing) {
             return pure31(unit);
@@ -47519,32 +47554,32 @@
               ;
               if (v3 instanceof Just) {
                 return discard8(modify_4(function(st) {
-                  var $612 = {};
-                  for (var $613 in st) {
-                    if ({}.hasOwnProperty.call(st, $613)) {
-                      $612[$613] = st[$613];
+                  var $616 = {};
+                  for (var $617 in st) {
+                    if ({}.hasOwnProperty.call(st, $617)) {
+                      $616[$617] = st[$617];
                     }
                     ;
                   }
                   ;
-                  $612.cells = map56(function(cc) {
-                    var $608 = cc.id === v.value0;
-                    if ($608) {
-                      var $609 = {};
-                      for (var $610 in cc) {
-                        if ({}.hasOwnProperty.call(cc, $610)) {
-                          $609[$610] = cc[$610];
+                  $616.cells = map56(function(cc) {
+                    var $612 = cc.id === v.value0;
+                    if ($612) {
+                      var $613 = {};
+                      for (var $614 in cc) {
+                        if ({}.hasOwnProperty.call(cc, $614)) {
+                          $613[$614] = cc[$614];
                         }
                         ;
                       }
                       ;
-                      $609.source = v3.value0;
-                      return $609;
+                      $613.source = v3.value0;
+                      return $613;
                     }
                     ;
                     return cc;
                   })(st.cells);
-                  return $612;
+                  return $616;
                 }))(function() {
                   var body2 = stringify(id2(singleton8("source")(id2(v3.value0))));
                   if (localCompiler) {
@@ -47560,35 +47595,35 @@
                       return pure31(unit);
                     }
                     ;
-                    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 427, column 15 - line 429, column 36): " + [result.constructor.name]);
+                    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 433, column 15 - line 435, column 36): " + [result.constructor.name]);
                   });
                 });
               }
               ;
-              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 411, column 25 - line 429, column 36): " + [v3.constructor.name]);
+              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 417, column 25 - line 435, column 36): " + [v3.constructor.name]);
             }
             ;
-            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 409, column 17 - line 429, column 36): " + [v2.constructor.name]);
+            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 415, column 17 - line 435, column 36): " + [v2.constructor.name]);
           }
           ;
-          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 407, column 5 - line 429, column 36): " + [v12.constructor.name]);
+          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 413, column 5 - line 435, column 36): " + [v12.constructor.name]);
         });
       }
       ;
       if (v instanceof SetRuntime) {
         return bind26(get7)(function(s0) {
           return when20(s0.runtime !== v.value0)(discard8(modify_4(function(v12) {
-            var $625 = {};
-            for (var $626 in v12) {
-              if ({}.hasOwnProperty.call(v12, $626)) {
-                $625[$626] = v12[$626];
+            var $629 = {};
+            for (var $630 in v12) {
+              if ({}.hasOwnProperty.call(v12, $630)) {
+                $629[$630] = v12[$630];
               }
               ;
             }
             ;
-            $625.runtime = v.value0;
-            $625.cellResults = empty2;
-            return $625;
+            $629.runtime = v.value0;
+            $629.cellResults = empty2;
+            return $629;
           }))(function() {
             return handleAction2(dictMonadAff)(ScheduleCompile.value);
           }));
@@ -47597,16 +47632,16 @@
       ;
       if (v instanceof ToggleStarterMenu) {
         return modify_4(function(s) {
-          var $629 = {};
-          for (var $630 in s) {
-            if ({}.hasOwnProperty.call(s, $630)) {
-              $629[$630] = s[$630];
+          var $633 = {};
+          for (var $634 in s) {
+            if ({}.hasOwnProperty.call(s, $634)) {
+              $633[$634] = s[$634];
             }
             ;
           }
           ;
-          $629.starterMenuOpen = !s.starterMenuOpen;
-          return $629;
+          $633.starterMenuOpen = !s.starterMenuOpen;
+          return $633;
         });
       }
       ;
@@ -47618,57 +47653,57 @@
         ;
         if (v1 instanceof Just) {
           return discard8(modify_4(function(s) {
-            var $633 = {};
-            for (var $634 in s) {
-              if ({}.hasOwnProperty.call(s, $634)) {
-                $633[$634] = s[$634];
+            var $637 = {};
+            for (var $638 in s) {
+              if ({}.hasOwnProperty.call(s, $638)) {
+                $637[$638] = s[$638];
               }
               ;
             }
             ;
-            $633.moduleSource = v1.value0.moduleSource;
-            $633.cells = map56(withFormDefault)(v1.value0.cells);
-            $633.nextCellId = length3(v1.value0.cells) + 1 | 0;
-            $633.starterKey = v1.value0.key;
-            $633.starterMenuOpen = false;
-            $633.cellResults = empty2;
-            $633.cellTypes = empty2;
-            return $633;
+            $637.moduleSource = v1.value0.moduleSource;
+            $637.cells = map56(withFormDefault)(v1.value0.cells);
+            $637.nextCellId = length3(v1.value0.cells) + 1 | 0;
+            $637.starterKey = v1.value0.key;
+            $637.starterMenuOpen = false;
+            $637.cellResults = empty2;
+            $637.cellTypes = empty2;
+            return $637;
           }))(function() {
             return handleAction2(dictMonadAff)(ScheduleCompile.value);
           });
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 436, column 20 - line 448, column 35): " + [v1.constructor.name]);
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 442, column 20 - line 454, column 35): " + [v1.constructor.name]);
       }
       ;
       if (v instanceof ToggleSettings) {
         return modify_4(function(s) {
-          var $638 = {};
-          for (var $639 in s) {
-            if ({}.hasOwnProperty.call(s, $639)) {
-              $638[$639] = s[$639];
+          var $642 = {};
+          for (var $643 in s) {
+            if ({}.hasOwnProperty.call(s, $643)) {
+              $642[$643] = s[$643];
             }
             ;
           }
           ;
-          $638.settingsOpen = !s.settingsOpen;
-          return $638;
+          $642.settingsOpen = !s.settingsOpen;
+          return $642;
         });
       }
       ;
       if (v instanceof ToggleColumn) {
         return discard8(modify_4(function(s) {
-          var $641 = {};
-          for (var $642 in s) {
-            if ({}.hasOwnProperty.call(s, $642)) {
-              $641[$642] = s[$642];
+          var $645 = {};
+          for (var $646 in s) {
+            if ({}.hasOwnProperty.call(s, $646)) {
+              $645[$646] = s[$646];
             }
             ;
           }
           ;
-          $641.visibility = toggleKey(v.value0)(s.visibility);
-          return $641;
+          $645.visibility = toggleKey(v.value0)(s.visibility);
+          return $645;
         }))(function() {
           return bind26(get7)(function(s) {
             return liftEffect8(writeHideParam(hideFromVisibility(s.visibility)));
@@ -47686,16 +47721,16 @@
       ;
       if (v instanceof WsClosed) {
         return modify_4(function(v12) {
-          var $646 = {};
-          for (var $647 in v12) {
-            if ({}.hasOwnProperty.call(v12, $647)) {
-              $646[$647] = v12[$647];
+          var $650 = {};
+          for (var $651 in v12) {
+            if ({}.hasOwnProperty.call(v12, $651)) {
+              $650[$651] = v12[$651];
             }
             ;
           }
           ;
-          $646.ws = Nothing.value;
-          return $646;
+          $650.ws = Nothing.value;
+          return $650;
         });
       }
       ;
@@ -47706,16 +47741,16 @@
       if (v instanceof RequestConchAction) {
         return discard8(sendClientMsg1(RequestConch.value))(function() {
           return modify_4(function(v12) {
-            var $651 = {};
-            for (var $652 in v12) {
-              if ({}.hasOwnProperty.call(v12, $652)) {
-                $651[$652] = v12[$652];
+            var $655 = {};
+            for (var $656 in v12) {
+              if ({}.hasOwnProperty.call(v12, $656)) {
+                $655[$656] = v12[$656];
               }
               ;
             }
             ;
-            $651.requestingConch = true;
-            return $651;
+            $655.requestingConch = true;
+            return $655;
           });
         });
       }
@@ -47727,32 +47762,32 @@
       if (v instanceof ForceConchAction) {
         return discard8(sendClientMsg1(ForceConch.value))(function() {
           return modify_4(function(v12) {
-            var $654 = {};
-            for (var $655 in v12) {
-              if ({}.hasOwnProperty.call(v12, $655)) {
-                $654[$655] = v12[$655];
+            var $658 = {};
+            for (var $659 in v12) {
+              if ({}.hasOwnProperty.call(v12, $659)) {
+                $658[$659] = v12[$659];
               }
               ;
             }
             ;
-            $654.requestingConch = true;
-            return $654;
+            $658.requestingConch = true;
+            return $658;
           });
         });
       }
       ;
       if (v instanceof DismissConchBanner) {
         return modify_4(function(v12) {
-          var $657 = {};
-          for (var $658 in v12) {
-            if ({}.hasOwnProperty.call(v12, $658)) {
-              $657[$658] = v12[$658];
+          var $661 = {};
+          for (var $662 in v12) {
+            if ({}.hasOwnProperty.call(v12, $662)) {
+              $661[$662] = v12[$662];
             }
             ;
           }
           ;
-          $657.conchBanner = Nothing.value;
-          return $657;
+          $661.conchBanner = Nothing.value;
+          return $661;
         });
       }
       ;
@@ -47767,22 +47802,22 @@
               return pure31(unit);
             }
             ;
-            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 468, column 5 - line 470, column 27): " + [s.pendingCompile.constructor.name]);
+            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 474, column 5 - line 476, column 27): " + [s.pendingCompile.constructor.name]);
           })())(function() {
             return bind26(fork2(discard8(liftAff2(delay(debounceMs)))(function() {
               return handleAction2(dictMonadAff)(Compile.value);
             })))(function(fid) {
               return modify_4(function(v12) {
-                var $662 = {};
-                for (var $663 in v12) {
-                  if ({}.hasOwnProperty.call(v12, $663)) {
-                    $662[$663] = v12[$663];
+                var $666 = {};
+                for (var $667 in v12) {
+                  if ({}.hasOwnProperty.call(v12, $667)) {
+                    $666[$667] = v12[$667];
                   }
                   ;
                 }
                 ;
-                $662.pendingCompile = new Just(fid);
-                return $662;
+                $666.pendingCompile = new Just(fid);
+                return $666;
               });
             });
           });
@@ -47791,23 +47826,23 @@
       ;
       if (v instanceof Compile) {
         return discard8(modify_4(function(v12) {
-          var $665 = {};
-          for (var $666 in v12) {
-            if ({}.hasOwnProperty.call(v12, $666)) {
-              $665[$666] = v12[$666];
+          var $669 = {};
+          for (var $670 in v12) {
+            if ({}.hasOwnProperty.call(v12, $670)) {
+              $669[$670] = v12[$670];
             }
             ;
           }
           ;
-          $665.compiling = true;
-          $665.transportError = Nothing.value;
-          $665.runtimeError = Nothing.value;
-          $665.pendingCompile = Nothing.value;
-          return $665;
+          $669.compiling = true;
+          $669.transportError = Nothing.value;
+          $669.runtimeError = Nothing.value;
+          $669.pendingCompile = Nothing.value;
+          return $669;
         }))(function() {
           return bind26(get7)(function(s) {
-            var $668 = needsFullCompile(s);
-            if ($668) {
+            var $672 = needsFullCompile(s);
+            if ($672) {
               return runFullCompile(dictMonadAff)(s);
             }
             ;
@@ -47819,16 +47854,39 @@
       if (v instanceof HandleWorkerMessage) {
         if (v.value0 instanceof Emit) {
           return modify_4(function(s) {
-            var $670 = {};
-            for (var $671 in s) {
-              if ({}.hasOwnProperty.call(s, $671)) {
-                $670[$671] = s[$671];
+            var $674 = {};
+            for (var $675 in s) {
+              if ({}.hasOwnProperty.call(s, $675)) {
+                $674[$675] = s[$675];
               }
               ;
             }
             ;
-            $670.cellResults = insert9(v.value0.value0)(parse7(v.value0.value1))(s.cellResults);
-            return $670;
+            $674.cellResults = insert9(v.value0.value0)(parse7(v.value0.value1))(s.cellResults);
+            return $674;
+          });
+        }
+        ;
+        if (v.value0 instanceof Loaded) {
+          return bind26(get7)(function(s) {
+            return discard8(for_24(s.workerTimeout)(kill))(function() {
+              return bind26(fork2(discard8(liftAff2(delay(workerTimeoutMs)))(function() {
+                return handleAction2(dictMonadAff)(WorkerTimeout.value);
+              })))(function(timeoutId) {
+                return modify_4(function(v12) {
+                  var $679 = {};
+                  for (var $680 in v12) {
+                    if ({}.hasOwnProperty.call(v12, $680)) {
+                      $679[$680] = v12[$680];
+                    }
+                    ;
+                  }
+                  ;
+                  $679.workerTimeout = new Just(timeoutId);
+                  return $679;
+                });
+              });
+            });
           });
         }
         ;
@@ -47838,16 +47896,16 @@
         ;
         if (v.value0 instanceof WorkerError) {
           return discard8(modify_4(function(v12) {
-            var $675 = {};
-            for (var $676 in v12) {
-              if ({}.hasOwnProperty.call(v12, $676)) {
-                $675[$676] = v12[$676];
+            var $682 = {};
+            for (var $683 in v12) {
+              if ({}.hasOwnProperty.call(v12, $683)) {
+                $682[$683] = v12[$683];
               }
               ;
             }
             ;
-            $675.runtimeError = new Just(v.value0.value0);
-            return $675;
+            $682.runtimeError = new Just(v.value0.value0);
+            return $682;
           }))(function() {
             return teardownExecution1;
           });
@@ -47855,40 +47913,59 @@
         ;
         if (v.value0 instanceof Unknown) {
           return modify_4(function(v12) {
-            var $679 = {};
-            for (var $680 in v12) {
-              if ({}.hasOwnProperty.call(v12, $680)) {
-                $679[$680] = v12[$680];
+            var $686 = {};
+            for (var $687 in v12) {
+              if ({}.hasOwnProperty.call(v12, $687)) {
+                $686[$687] = v12[$687];
               }
               ;
             }
             ;
-            $679.runtimeError = new Just("worker: unknown message " + v.value0.value0);
-            return $679;
+            $686.runtimeError = new Just("worker: unknown message " + v.value0.value0);
+            return $686;
           });
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 491, column 30 - line 499, column 78): " + [v.value0.constructor.name]);
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 497, column 30 - line 514, column 78): " + [v.value0.constructor.name]);
       }
       ;
-      if (v instanceof WorkerTimeout) {
+      if (v instanceof LibrariesTimeout) {
         return discard8(modify_4(function(v12) {
-          var $684 = {};
-          for (var $685 in v12) {
-            if ({}.hasOwnProperty.call(v12, $685)) {
-              $684[$685] = v12[$685];
+          var $691 = {};
+          for (var $692 in v12) {
+            if ({}.hasOwnProperty.call(v12, $692)) {
+              $691[$692] = v12[$692];
             }
             ;
           }
           ;
-          $684.runtimeError = new Just("timeout after " + show13(workerTimeoutMs));
-          return $684;
+          $691.runtimeError = new Just("the libraries this session imports did not load within " + show13(librariesTimeoutMs));
+          $691.workerTimeout = Nothing.value;
+          return $691;
         }))(function() {
           return teardownExecution1;
         });
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 338, column 16 - line 502, column 22): " + [v.constructor.name]);
+      if (v instanceof WorkerTimeout) {
+        return discard8(modify_4(function(v12) {
+          var $694 = {};
+          for (var $695 in v12) {
+            if ({}.hasOwnProperty.call(v12, $695)) {
+              $694[$695] = v12[$695];
+            }
+            ;
+          }
+          ;
+          $694.runtimeError = new Just("timeout after " + show13(workerTimeoutMs));
+          $694.workerTimeout = Nothing.value;
+          return $694;
+        }))(function() {
+          return teardownExecution1;
+        });
+      }
+      ;
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 344, column 16 - line 529, column 22): " + [v.constructor.name]);
     };
   };
   var applyRemote = function(dictMonadAff) {
@@ -47916,30 +47993,30 @@
         };
       })(r.cells);
       return discard8(modify_4(function(v) {
-        var $692 = {};
-        for (var $693 in v) {
-          if ({}.hasOwnProperty.call(v, $693)) {
-            $692[$693] = v[$693];
+        var $702 = {};
+        for (var $703 in v) {
+          if ({}.hasOwnProperty.call(v, $703)) {
+            $702[$703] = v[$703];
           }
           ;
         }
         ;
-        $692.moduleSource = r.module.source;
-        $692.cells = cellRecs;
-        $692.runtime = r.runtime;
-        $692.cellTypes = typesMap;
-        $692.cellResults = resultsMap;
-        $692.cellRanges = r.cellLines;
-        $692.errors = r.errors;
-        $692.warnings = r.warnings;
-        $692.lastSyncedModule = r.module.source;
-        $692.lastSyncedCells = syncedCells;
-        $692.lastSyncedRuntime = r.runtime;
-        return $692;
+        $702.moduleSource = r.module.source;
+        $702.cells = cellRecs;
+        $702.runtime = r.runtime;
+        $702.cellTypes = typesMap;
+        $702.cellResults = resultsMap;
+        $702.cellRanges = r.cellLines;
+        $702.errors = r.errors;
+        $702.warnings = r.warnings;
+        $702.lastSyncedModule = r.module.source;
+        $702.lastSyncedCells = syncedCells;
+        $702.lastSyncedRuntime = r.runtime;
+        return $702;
       }))(function() {
         return discard8(decorateErrors1(r.errors)(r.cellLines))(function() {
-          var $695 = !$$null3(r.emits);
-          if ($695) {
+          var $705 = !$$null3(r.emits);
+          if ($705) {
             return teardownExecution1;
           }
           ;
@@ -47951,7 +48028,7 @@
             return startExecution(dictMonadAff)(r.js.value0);
           }
           ;
-          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1031, column 8 - line 1033, column 33): " + [r.js.constructor.name]);
+          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1058, column 8 - line 1060, column 33): " + [r.js.constructor.name]);
         });
       });
     };
@@ -47970,42 +48047,42 @@
         });
       })(v.cells));
       return discard8(modify_4(function(v1) {
-        var $702 = {};
-        for (var $703 in v1) {
-          if ({}.hasOwnProperty.call(v1, $703)) {
-            $702[$703] = v1[$703];
+        var $712 = {};
+        for (var $713 in v1) {
+          if ({}.hasOwnProperty.call(v1, $713)) {
+            $712[$713] = v1[$713];
           }
           ;
         }
         ;
-        $702.compiling = false;
-        $702.errors = v.errors;
-        $702.warnings = v.warnings;
-        $702.cellRanges = v.cellLines;
-        $702.cellTypes = typesMap;
-        $702.lastSyncedModule = v.module.source;
-        $702.lastSyncedCells = syncedCells;
-        $702.lastSyncedRuntime = v.runtime;
-        return $702;
+        $712.compiling = false;
+        $712.errors = v.errors;
+        $712.warnings = v.warnings;
+        $712.cellRanges = v.cellLines;
+        $712.cellTypes = typesMap;
+        $712.lastSyncedModule = v.module.source;
+        $712.lastSyncedCells = syncedCells;
+        $712.lastSyncedRuntime = v.runtime;
+        return $712;
       }))(function() {
         return discard8(decorateErrors1(v.errors)(v.cellLines))(function() {
-          var $705 = !$$null3(v.emits);
-          if ($705) {
+          var $715 = !$$null3(v.emits);
+          if ($715) {
             return discard8(teardownExecution1)(function() {
               return modify_4(function(s$prime) {
                 var decoded = fromFoldable17(map56(function(v1) {
                   return new Tuple(v1.id, parse7(v1.value));
                 })(v.emits));
-                var $707 = {};
-                for (var $708 in s$prime) {
-                  if ({}.hasOwnProperty.call(s$prime, $708)) {
-                    $707[$708] = s$prime[$708];
+                var $717 = {};
+                for (var $718 in s$prime) {
+                  if ({}.hasOwnProperty.call(s$prime, $718)) {
+                    $717[$718] = s$prime[$718];
                   }
                   ;
                 }
                 ;
-                $707.cellResults = decoded;
-                return $707;
+                $717.cellResults = decoded;
+                return $717;
               });
             });
           }
@@ -48018,7 +48095,7 @@
             return startExecution(dictMonadAff)(v.js.value0);
           }
           ;
-          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 729, column 8 - line 731, column 33): " + [v.js.constructor.name]);
+          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 756, column 8 - line 758, column 33): " + [v.js.constructor.name]);
         });
       });
     };

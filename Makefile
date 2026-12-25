@@ -52,7 +52,7 @@ peer: bundle
 	nix shell nixpkgs#nodejs_24 -c node peer/build-assets.mjs
 
 serve-peer:
-	npx http-server frontend/public -p $(FRONTEND_PORT) -c-1
+	npx http-server frontend/public -p $(FRONTEND_PORT) -g -b -c 0
 
 start: bootstrap
 	@echo "Starting backend on :$(BACKEND_PORT) and frontend on :$(FRONTEND_PORT)"

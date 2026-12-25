@@ -38,6 +38,12 @@ function start() {
     ready = null;
   });
   ready = send({ type: 'init' });
+  const boot = document.getElementById('atelier-boot');
+  ready.then((up) => {
+    if (!boot) return;
+    if (up.ok) boot.remove();
+    else boot.textContent = 'The compiler did not start: ' + (up.errors?.[0]?.message ?? 'see the console');
+  });
   return ready;
 }
 
@@ -65,7 +71,9 @@ function link(js) {
   const mainUrl = blobUrl(absolute(js.main, { 'Playground.User': userUrl }));
   // What the execution worker evaluates. A failed import (or a throw while the module
   // initialises) has to reach the page as the worker's own error message.
-  return `import(${JSON.stringify(mainUrl)}).then(m => m.main()).catch(e =>
+  // 'loaded' tells the page the libraries have arrived, which over a slow link is most of
+  // the wait: the run's own time limit starts there, not here.
+  return `import(${JSON.stringify(mainUrl)}).then(m => { self.postMessage({ type: 'loaded' }); m.main(); }).catch(e =>
     self.postMessage({ type: 'error', message: String(e && e.stack || e) }));`;
 }
 
@@ -73,7 +81,11 @@ export const _compile = (user) => (main) => async () => {
   const up = await start();
   if (!up.ok) return outcome(up, null);
   const r = await send({ type: 'compile', user, main });
-  if (typeof console !== 'undefined') console.debug('atelier: compiled in', r.ms, 'ms', r.timings);
+  // One line that says where the time went: the compiler itself (user, main, types), or
+  // fetching library interfaces it had not seen yet.
+  console.debug(`atelier: compiled in ${r.ms} ms ${JSON.stringify(r.timings ?? {})}; ` +
+    `${r.interfaces?.fetched ?? 0} interfaces fetched in ${r.interfaces?.fetchMs ?? 0} ms; ` +
+    `compiler start ${up.ms} ms ${JSON.stringify(up.timings ?? {})}`);
   return outcome(r, r.ok && r.js ? link(r.js) : null);
 };
 

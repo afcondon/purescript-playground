@@ -21,6 +21,7 @@ foreign import data Worker :: Type
 -- | Messages the worker posts back to us.
 data WorkerMessage
   = Emit String String     -- cellId, renderedValue
+  | Loaded                 -- the session's modules are imported; cells start now
   | Done
   | WorkerError String
   | Unknown String
@@ -46,6 +47,7 @@ decode root = case readField "type" of
     "emit" -> case readField "id", readField "value" of
       Just id, Just value -> Emit id value
       _, _ -> Unknown "emit missing id or value"
+    "loaded" -> Loaded
     "done" -> Done
     "error" -> case readField "message" of
       Just msg -> WorkerError msg

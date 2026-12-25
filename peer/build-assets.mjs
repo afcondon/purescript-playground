@@ -18,6 +18,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { WASI } from 'node:wasi';
+import { brotliCompressSync, constants as zlib, gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 import { fetchPackage, resolve } from './registry.js';
@@ -137,4 +138,17 @@ for (const mod of order) {
   }
 }
 writeFileSync(join(target, 'index.json'), JSON.stringify({ set: setVersion, compiler: RELEASE, order, imports }));
-say(`${order.length} modules, ${(bytes / 1e6).toFixed(1)} MB -> ${relative(repo, target)}`);
+
+// Precompressed siblings, for servers that hand them out (http-server -g -b, Cloudflare Pages
+// compresses by itself). gzip as well as brotli: browsers ask for brotli only over https.
+let raw = 0, gz = 0, br = 0;
+for (const p of walk(target)) {
+  const data = readFileSync(p);
+  const g = gzipSync(data, { level: 9 });
+  const b = brotliCompressSync(data, { params: { [zlib.BROTLI_PARAM_QUALITY]: 9, [zlib.BROTLI_PARAM_SIZE_HINT]: data.length } });
+  writeFileSync(p + '.gz', g);
+  writeFileSync(p + '.br', b);
+  raw += data.length; gz += g.length; br += b.length;
+}
+const mb = n => (n / 1e6).toFixed(1);
+say(`${order.length} modules -> ${relative(repo, target)}: ${mb(raw)} MB, ${mb(gz)} MB gzip, ${mb(br)} MB brotli`);

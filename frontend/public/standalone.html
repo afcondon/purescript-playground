@@ -11,6 +11,11 @@
   <script>window.ATELIER_BACKEND = 'wasm';</script>
 </head>
 <body>
+  <!-- Shown until the compiler has answered once; LocalCompiler.js removes it. -->
+  <div id="atelier-boot" style="position:fixed;left:0;right:0;bottom:0;padding:10px 24px;
+       font:13px/1.4 system-ui,sans-serif;background:#f4f1ea;border-top:1px solid #d8d2c4;color:#444;z-index:10">
+    Loading the PureScript compiler&hellip; it runs in this page; the first visit downloads about 5&nbsp;MB.
+  </div>
   <script type="module" src="./bundle.js"></script>
 </body>
 </html>

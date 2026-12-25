@@ -260,6 +260,7 @@ data Action
   | ToggleSettings
   | HandleWorkerMessage WorkerMessage
   | WorkerTimeout
+  | LibrariesTimeout
   | WsOpened                -- WebSocket connected; Welcome frame will follow
   | WsIncoming String       -- raw JSON text frame from the server
   | WsClosed Int String     -- WS closed; TODO: reconnect
@@ -319,6 +320,11 @@ debounceMs = Milliseconds 400.0
 
 workerTimeoutMs :: Milliseconds
 workerTimeoutMs = Milliseconds 3000.0
+
+-- | How long the wasm peer's worker may take to import a session's
+-- | libraries (a network matter, unlike the run itself).
+librariesTimeoutMs :: Milliseconds
+librariesTimeoutMs = Milliseconds 60000.0
 
 component :: forall q i o m. MonadAff m => H.Component q i o m
 component = H.mkComponent
@@ -491,14 +497,35 @@ handleAction = case _ of
   HandleWorkerMessage msg -> case msg of
     Emit id value ->
       H.modify_ \s -> s { cellResults = Map.insert id (Value.parse value) s.cellResults }
+    -- The wasm peer's worker imports the libraries before it runs
+    -- anything; the run's time limit starts once they are in.
+    Loaded -> do
+      s <- H.get
+      for_ s.workerTimeout H.kill
+      timeoutId <- H.fork do
+        H.liftAff (delay workerTimeoutMs)
+        handleAction WorkerTimeout
+      H.modify_ _ { workerTimeout = Just timeoutId }
     Done -> teardownExecution
     WorkerError err -> do
       H.modify_ _ { runtimeError = Just err }
       teardownExecution
     Unknown tag ->
       H.modify_ _ { runtimeError = Just ("worker: unknown message " <> tag) }
+  LibrariesTimeout -> do
+    -- This handler runs in the timeout's own fiber. Forget the fiber
+    -- first: teardownExecution would otherwise kill the fiber it is
+    -- running in, which the Aff runtime answers with a TypeError.
+    H.modify_ _
+      { runtimeError = Just ("the libraries this session imports did not load within " <> show librariesTimeoutMs)
+      , workerTimeout = Nothing
+      }
+    teardownExecution
   WorkerTimeout -> do
-    H.modify_ _ { runtimeError = Just ("timeout after " <> show workerTimeoutMs) }
+    H.modify_ _
+      { runtimeError = Just ("timeout after " <> show workerTimeoutMs)
+      , workerTimeout = Nothing   -- as above: never kill the fiber we are in
+      }
     teardownExecution
   where
   updateCell id src cells =
@@ -1134,9 +1161,13 @@ startExecution js = do
   subId <- H.subscribe (HandleWorkerMessage <$> emitter)
   worker <- H.liftEffect $ Worker.spawnWorker (HS.notify listener)
   H.liftEffect $ Worker.postJs worker js
-  timeoutId <- H.fork do
-    H.liftAff (delay workerTimeoutMs)
-    handleAction WorkerTimeout
+  timeoutId <- H.fork
+    if localCompiler then do
+      H.liftAff (delay librariesTimeoutMs)
+      handleAction LibrariesTimeout
+    else do
+      H.liftAff (delay workerTimeoutMs)
+      handleAction WorkerTimeout
   H.modify_ _
     { worker = Just worker
     , workerSub = Just subId

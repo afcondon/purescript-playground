@@ -55,6 +55,7 @@ let imports = {};          // library module -> modules it imports
 let setVersion;
 const loaded = new Set();  // library modules whose interfaces the compiler has
 const stdout = [];
+const spent = { fetchMs: 0, fetched: 0 };  // interfaces fetched during the current request
 
 function lookup(path, create) {
   const parts = path.split('/');
@@ -104,11 +105,14 @@ async function ensure(modules) {
   };
   for (const m of modules) visit(m);
   if (!todo.size) return { ok: true, fetched: 0 };
+  const t0 = performance.now();
   await Promise.all([...todo].map(async m => {
     const res = await fetch(new URL(`output/${m}/externs.cbor`, import.meta.url));
     if (!res.ok) throw new Error(`${res.status} for the interface of ${m}`);
     writeFile(`${OUT}/${m}/externs.cbor`, new Uint8Array(await res.arrayBuffer()));
   }));
+  spent.fetchMs += Math.round(performance.now() - t0);
+  spent.fetched += todo.size;
   const r = step({ cmd: 'loadExterns', modules: order.filter(m => todo.has(m)) });
   if (r.ok) for (const m of todo) loaded.add(m);
   return { ...r, fetched: todo.size };
@@ -214,11 +218,12 @@ let queue = Promise.resolve();
 onmessage = ({ data }) => {
   queue = queue.then(async () => {
     const t0 = performance.now();
+    spent.fetchMs = 0; spent.fetched = 0;
     try {
       const result = data.type === 'init' ? await init()
         : data.type === 'compile' ? await compile(data)
         : { ok: false, errors: [internal(`unknown request ${data.type}`)] };
-      postMessage({ id: data.id, ...result, ms: Math.round(performance.now() - t0) });
+      postMessage({ id: data.id, ...result, ms: Math.round(performance.now() - t0), interfaces: { ...spent } });
     } catch (e) {
       postMessage({ id: data.id, ok: false, errors: [internal(e?.stack ?? e)], warnings: [], js: null, types: [], ms: Math.round(performance.now() - t0) });
     }
