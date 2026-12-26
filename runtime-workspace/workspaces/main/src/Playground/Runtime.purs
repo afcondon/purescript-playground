@@ -8,6 +8,7 @@ module Playground.Runtime
   , ForceNode
   , ForceLink
   , AtelierForceSpec(..)
+  , Live(..)
   , emit
   , done
   ) where
@@ -29,6 +30,7 @@ import Effect (Effect)
 import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
 import Foreign.Object as Object
+import Hylograph.HATS (Tree)
 import Prim.Row as Row
 import Prim.RowList as RL
 import Record (get) as Record
@@ -86,6 +88,16 @@ newtype ForceRender = ForceRender
   , height :: Number
   , forces :: Array AtelierForceSpec
   }
+
+-- | Something that lives in the page: a simulation, an animation, anything
+-- | that draws and goes on drawing. It is given the CSS selector of the
+-- | element it may draw in, starts, and gives back how to stop.
+-- |
+-- | A cell of this type, like a cell that is a HATS `Tree`, cannot cross
+-- | from the worker as a value (it is made of functions). The worker
+-- | reports only that the cell is one; the page then takes the cell from
+-- | the compiled module itself and runs it in the Render column.
+newtype Live = Live (String -> Effect (Effect Unit))
 
 -- | Serialise to JSON for transport over the Worker emit channel.
 encode :: PlaygroundValue -> Json
@@ -186,6 +198,13 @@ else instance toPlaygroundValueForceRender :: ToPlaygroundValue ForceRender wher
         , Tuple "forces" forcesPv
         ]
     pure (PVCtor "ForceRender" [ PVRecord body ])
+
+-- A HATS tree, and something live: see `Live`. The names are what
+-- RenderView.js looks for.
+else instance toPlaygroundValueTree :: ToPlaygroundValue Tree where
+  toPlaygroundValue _ = pure (PVCtor "Hylograph.HATS.Tree" [])
+else instance toPlaygroundValueLive :: ToPlaygroundValue Live where
+  toPlaygroundValue _ = pure (PVCtor "Playground.Runtime.Live" [])
 
 -- AtelierForceSpec: each constructor wraps a record of parameters.
 -- The renderer reads `$ctor` to pick the d3 force family; record

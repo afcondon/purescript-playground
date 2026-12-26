@@ -24,58 +24,8 @@
             "functions",
             "hylograph-graph",
             "hylograph-layout",
-            "hylograph-transitions",
-            "identity",
-            "integers",
-            "lazy",
-            "lists",
-            "maybe",
-            "newtype",
-            "nonempty",
-            "now",
-            "nullable",
-            "numbers",
-            "ordered-collections",
-            "parsing",
-            "partial",
-            "prelude",
-            "profunctor",
-            "random",
-            "refs",
-            "st",
-            "strings",
-            "transformers",
-            "tuples",
-            "unfoldable"
-          ]
-        },
-        "test": {
-          "dependencies": []
-        }
-      },
-      "playground-ws-eval-scratch": {
-        "path": "workspaces/eval-scratch",
-        "core": {
-          "dependencies": [
-            "aff",
-            "affjax",
-            "affjax-web",
-            "argonaut-codecs",
-            "argonaut-core",
-            "arrays",
-            "codec",
-            "codec-argonaut",
-            "console",
-            "control",
-            "effect",
-            "either",
-            "exceptions",
-            "foldable-traversable",
-            "foreign",
-            "foreign-object",
-            "functions",
-            "hylograph-graph",
-            "hylograph-layout",
+            "hylograph-selection",
+            "hylograph-simulation",
             "hylograph-transitions",
             "identity",
             "integers",
@@ -794,17 +744,7 @@
         "zipperarray": "2.0.0"
       }
     },
-    "extra_packages": {
-      "hylograph-selection": {
-        "path": "../../purescript-hylograph-libs/purescript-hylograph-selection"
-      },
-      "hylograph-simulation": {
-        "path": "../../purescript-hylograph-libs/purescript-hylograph-simulation"
-      },
-      "hylograph-simulation-core": {
-        "path": "../../purescript-hylograph-libs/purescript-hylograph-simulation-core"
-      }
-    }
+    "extra_packages": {}
   },
   "packages": {
     "aff": {
@@ -1005,6 +945,24 @@
         "variant"
       ]
     },
+    "colors": {
+      "type": "registry",
+      "version": "7.0.1",
+      "integrity": "sha256-3A93ysUoamlsH2yfIiPFH0SoG8DZQk2ytFKlKhd/aJg=",
+      "dependencies": [
+        "arrays",
+        "control",
+        "either",
+        "foldable-traversable",
+        "integers",
+        "lists",
+        "maybe",
+        "numbers",
+        "partial",
+        "prelude",
+        "strings"
+      ]
+    },
     "console": {
       "type": "registry",
       "version": "6.1.1",
@@ -1133,6 +1091,19 @@
       "integrity": "sha256-E5X/LtEgT5kZGlD8Tm4Q2Y1d2GHECI4zQy+KXyfCy90=",
       "dependencies": [
         "unsafe-coerce"
+      ]
+    },
+    "fixed-points": {
+      "type": "registry",
+      "version": "7.0.0",
+      "integrity": "sha256-Mj1281KvhL/l8GKKL0ZSdOUunz7J0/xn7O5yQgTKBpc=",
+      "dependencies": [
+        "control",
+        "exists",
+        "newtype",
+        "prelude",
+        "transformers",
+        "tuples"
       ]
     },
     "foldable-traversable": {
@@ -1296,6 +1267,28 @@
         "strings"
       ]
     },
+    "hylograph-forces": {
+      "type": "registry",
+      "version": "0.2.0",
+      "integrity": "sha256-Pr8L2ezn6omDAHGwE0WzRHGMV0JF7F414KhyoVYj6kE=",
+      "dependencies": [
+        "arrays",
+        "effect",
+        "either",
+        "foldable-traversable",
+        "functions",
+        "integers",
+        "lists",
+        "maybe",
+        "nullable",
+        "numbers",
+        "ordered-collections",
+        "prelude",
+        "refs",
+        "st",
+        "tuples"
+      ]
+    },
     "hylograph-graph": {
       "type": "registry",
       "version": "0.3.2",
@@ -1338,6 +1331,76 @@
         "transformers",
         "tree-rose",
         "tuples"
+      ]
+    },
+    "hylograph-selection": {
+      "type": "registry",
+      "version": "2.0.0",
+      "integrity": "sha256-9BLNoHM3oxeDVODBZO/6mvmYqwkNaoCSYh+I0ZvPOY4=",
+      "dependencies": [
+        "arraybuffer-types",
+        "arrays",
+        "colors",
+        "contravariant",
+        "control",
+        "datetime",
+        "effect",
+        "either",
+        "foldable-traversable",
+        "free",
+        "graphs",
+        "hylograph-graph",
+        "hylograph-transitions",
+        "integers",
+        "lazy",
+        "lists",
+        "matryoshka",
+        "maybe",
+        "newtype",
+        "nullable",
+        "numbers",
+        "ordered-collections",
+        "prelude",
+        "refs",
+        "strings",
+        "transformers",
+        "tree-rose",
+        "tuples",
+        "typelevel-prelude",
+        "unsafe-coerce",
+        "web-dom",
+        "web-html",
+        "web-uievents"
+      ]
+    },
+    "hylograph-simulation": {
+      "type": "registry",
+      "version": "3.0.0",
+      "integrity": "sha256-AUOVtI9mLhyDSclNxHBet0RBM3QVlYB9JMVlqvy2pAE=",
+      "dependencies": [
+        "aff",
+        "arrays",
+        "console",
+        "effect",
+        "either",
+        "exceptions",
+        "foldable-traversable",
+        "foreign-object",
+        "functions",
+        "hylograph-forces",
+        "hylograph-selection",
+        "hylograph-transitions",
+        "integers",
+        "maybe",
+        "newtype",
+        "nullable",
+        "numbers",
+        "ordered-collections",
+        "prelude",
+        "refs",
+        "tuples",
+        "typelevel-prelude",
+        "web-dom"
       ]
     },
     "hylograph-transitions": {
@@ -1442,6 +1505,27 @@
         "tailrec",
         "tuples",
         "unfoldable"
+      ]
+    },
+    "matryoshka": {
+      "type": "registry",
+      "version": "1.0.0",
+      "integrity": "sha256-vnLqowk7gEb2vMvxMmeIinID47JuEBqp6wsKyYBvIGY=",
+      "dependencies": [
+        "bifunctors",
+        "control",
+        "distributive",
+        "either",
+        "fixed-points",
+        "foldable-traversable",
+        "free",
+        "identity",
+        "lists",
+        "newtype",
+        "prelude",
+        "profunctor",
+        "transformers",
+        "tuples"
       ]
     },
     "maybe": {
@@ -1907,6 +1991,21 @@
         "prelude",
         "unsafe-coerce",
         "web-events"
+      ]
+    },
+    "web-uievents": {
+      "type": "registry",
+      "version": "5.0.0",
+      "integrity": "sha256-yh9uVLIGu8wE1+jwLehtfsRfR1eyiShhIMMhBPqKybE=",
+      "dependencies": [
+        "effect",
+        "enums",
+        "maybe",
+        "nullable",
+        "prelude",
+        "unsafe-coerce",
+        "web-events",
+        "web-html"
       ]
     },
     "web-xhr": {

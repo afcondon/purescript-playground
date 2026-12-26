@@ -15,13 +15,13 @@ import Halogen.HTML.Properties as HP
 import Web.DOM.Element (Element)
 import Web.HTML.HTMLElement (toElement)
 
-type Input = { json :: String }
+type Input = { cellId :: String, json :: String }
 
 type State = Input
 
 data Action = Render | SetInput Input | Finalize
 
-foreign import _renderInto :: Element -> String -> Effect Unit
+foreign import _renderInto :: Element -> String -> String -> Effect Unit
 foreign import _cleanup :: Element -> Effect Unit
 
 containerRef :: H.RefLabel
@@ -61,7 +61,7 @@ component = H.mkComponent
       case mEl of
         Nothing -> pure unit
         Just htmlEl ->
-          liftEffect (_renderInto (toElement htmlEl) state.json)
+          liftEffect (_renderInto (toElement htmlEl) state.cellId state.json)
     Finalize -> do
       mEl <- H.getHTMLElementRef containerRef
       case mEl of

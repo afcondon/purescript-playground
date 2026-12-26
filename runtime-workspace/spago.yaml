@@ -7,15 +7,7 @@ workspace:
   #   * outer-workspace lockfile churn (extraPackage path resolution) doesn't
   #     block per-compile spago invocations here.
   #
-  # Dependencies mirror the outer workspace. Paths are written relative to
-  # this file (`runtime-workspace/spago.yaml`), so one extra `../` compared
-  # to the outer repo's `spago.yaml`.
+  # Every dependency comes from the package set: the wasm peer builds its
+  # library from the registry's tarballs, and the two must agree.
   packageSet:
     registry: 88.0.0
-  extraPackages:
-    hylograph-selection:
-      path: ../../purescript-hylograph-libs/purescript-hylograph-selection
-    hylograph-simulation:
-      path: ../../purescript-hylograph-libs/purescript-hylograph-simulation
-    hylograph-simulation-core:
-      path: ../../purescript-hylograph-libs/purescript-hylograph-simulation-core

@@ -25,6 +25,8 @@ package:
     - functions
     - hylograph-graph
     - hylograph-layout
+    - hylograph-selection
+    - hylograph-simulation
     - hylograph-transitions
     - identity
     - integers

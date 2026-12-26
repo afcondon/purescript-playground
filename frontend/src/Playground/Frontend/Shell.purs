@@ -1688,7 +1688,7 @@ renderRenderColumn state =
 renderCellVisual :: forall m. MonadAff m => State -> Int -> CellRec -> H.ComponentHTML Action Slots m
 renderCellVisual state idx c =
   HH.div [ HP.class_ (H.ClassName ("render-row " <> cellColorClass idx)) ]
-    [ HH.slot_ _render c.id RenderView.component { json: cellJson } ]
+    [ HH.slot_ _render c.id RenderView.component { cellId: c.id, json: cellJson } ]
   where
   cellJson = case Map.lookup c.id state.cellResults of
     Just v -> Value.encode v

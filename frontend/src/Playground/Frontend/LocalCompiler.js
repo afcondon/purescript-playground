@@ -67,33 +67,50 @@ const blobUrl = (text) => {
 // about each one again, every time: 160 requests a keystroke burst for the smallest session.
 // A blob URL made here is importable there, and costs nothing to import.
 const libraries = new Map();  // module name -> Promise<blob URL>
+const foreigns = new Map();   // module name -> Promise<blob URL> of its foreign.js
 const IMPORT = /from "\.\.\/([^"/]+)\/index\.js"/g;
+// One module's foreign file may import another's (Hylograph.HATS.Drag takes
+// ../Hylograph.HATS.Stage/foreign.js), so foreign files are held by module too.
+const FOREIGN = /from "\.\.\/([^"/]+)\/foreign\.js"/g;
+
+async function fetchText(mod, file) {
+  const res = await fetch(new URL(`output/${mod}/${file}`, assetBase()));
+  if (!res.ok) throw new Error(`${res.status} for ${file} of the module ${mod}`);
+  return res.text();
+}
+
+const held = (text) => URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+
+function foreign(mod) {
+  if (!foreigns.has(mod)) {
+    foreigns.set(mod, (async () => held(await resolveImports(await fetchText(mod, 'foreign.js'), {})))());
+  }
+  return foreigns.get(mod);
+}
 
 function library(mod) {
   if (!libraries.has(mod)) {
     libraries.set(mod, (async () => {
-      const dir = new URL(`output/${mod}/`, assetBase());
-      const res = await fetch(new URL('index.js', dir));
-      if (!res.ok) throw new Error(`${res.status} for the module ${mod}`);
-      let text = await res.text();
+      let text = await fetchText(mod, 'index.js');
       if (text.includes('"./foreign.js"')) {
-        const foreign = await fetch(new URL('foreign.js', dir));
-        if (!foreign.ok) throw new Error(`${foreign.status} for the foreign module of ${mod}`);
-        const url = URL.createObjectURL(new Blob([await foreign.text()], { type: 'text/javascript' }));
-        text = text.replaceAll('"./foreign.js"', JSON.stringify(url));
+        text = text.replaceAll('"./foreign.js"', JSON.stringify(await foreign(mod)));
       }
-      return URL.createObjectURL(new Blob([await resolveImports(text, {})], { type: 'text/javascript' }));
+      return held(await resolveImports(text, {}));
     })());
   }
   return libraries.get(mod);
 }
 
-/** A module's text with each `../X/index.js` replaced by where X really is. */
+/** A module's text with each `../X/index.js` and `../X/foreign.js` replaced by where X really is. */
 async function resolveImports(text, overrides) {
   const mods = [...new Set([...text.matchAll(IMPORT)].map(m => m[1]))];
   const urls = Object.fromEntries(await Promise.all(
     mods.map(async mod => [mod, overrides[mod] ?? await library(mod)])));
-  return text.replace(IMPORT, (_, mod) => `from "${urls[mod]}"`);
+  const foreignMods = [...new Set([...text.matchAll(FOREIGN)].map(m => m[1]))];
+  const foreignUrls = Object.fromEntries(await Promise.all(
+    foreignMods.map(async mod => [mod, await foreign(mod)])));
+  return text.replace(IMPORT, (_, mod) => `from "${urls[mod]}"`)
+    .replace(FOREIGN, (_, mod) => `from "${foreignUrls[mod]}"`);
 }
 
 async function link(js) {
@@ -103,6 +120,9 @@ async function link(js) {
   const plain = text => text.replace(/\n\/\/# sourceMappingURL=\S*\s*$/, '\n');
   const userUrl = blobUrl(await resolveImports(plain(js.user), {}));
   const mainUrl = blobUrl(await resolveImports(plain(js.main), { 'Playground.User': userUrl }));
+  // For the Render column (RenderView.js): a cell that is a HATS tree or something live is
+  // taken from this module, in the page, and drawn by the library modules held here.
+  window.__atelierSession = { mainUrl, library };
   // What the execution worker evaluates. A failed import (or a throw while the module
   // initialises) has to reach the page as the worker's own error message. 'loaded' is where
   // the run's own time limit starts.

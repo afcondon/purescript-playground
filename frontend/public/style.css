@@ -863,3 +863,10 @@ body {
 }
 
 .pane p { color: var(--fg); }
+
+/* Hylograph's coordinated highlighting, for trees drawn in the Render
+   column: the interpreter sets these classes; what they look like is ours. */
+.render-view .highlight-dimmed { opacity: 0.2; }
+.render-view .highlight-related { opacity: 1; }
+.render-view .highlight-primary { opacity: 1; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6)); }
+.render-view [class*="highlight-"] { transition: opacity 120ms; }

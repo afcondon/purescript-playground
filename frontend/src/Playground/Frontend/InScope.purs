@@ -42,12 +42,15 @@ browserScope =
       , "ordered-collections", "parsing", "random", "strings"
       , "transformers", "tuples"
       , "hylograph-graph", "hylograph-layout", "hylograph-transitions"
+      , "hylograph-selection", "hylograph-simulation"
       ]
   , notes:
       [ "Cells run in a Web Worker; no DOM access, but setTimeout + Aff.delay work."
       , "fetch is available for HTTP; affjax wraps it."
       , "Hylograph layout algorithms are available (DataViz.Layout.Hierarchy.Pack, .Treemap, .Tree, Sankey, Chord, ...) — pure PureScript, Worker-safe."
-      , "Return `Playground.Runtime.ForceRender {...}` or a string starting with `<svg` to have the value drawn in the Render column."
+      , "A cell that is a HATS `Tree` (Hylograph.HATS) is drawn in the Render column by Hylograph's interpreter, in the page: hover, keys and transitions work. In-page compiler only."
+      , "A cell that is a `Playground.Runtime.Live` is started in the Render column and stopped when it is replaced: simulations, anything that goes on drawing."
+      , "A string starting with `<svg` is drawn as it is; `Playground.Runtime.ForceRender {...}` still runs a preset force layout."
       ]
   }
 

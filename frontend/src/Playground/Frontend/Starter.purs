@@ -210,7 +210,7 @@ worldBubbles :: Starter
 worldBubbles =
   { key: "world-bubbles"
   , label: "World-map bubbles"
-  , description: "245 countries packed by continent into bubbles, sized by max(area, pop/density). Hylograph-style SVG render in the values column."
+  , description: "245 countries packed by continent, drawn as a Hylograph HATS tree with hover, then set loose under forces."
   , compat: { browser: true, node: true, purerl: false }
   , moduleSource:
       """module Scratch where
@@ -219,11 +219,10 @@ worldBubbles =
 -- 2026-04-20).  Each country is packed with value = max(land area,
 -- pop/globalDensity); the container therefore reserves room for
 -- whichever inner circle is larger, and nothing overflows.
--- Inside each slot: an ochre "land" disc (sized by area) and a
--- crimson "population" disc (sized by pop / globalDensity), drawn
--- with the larger one first so the smaller sits on top.
--- Continents get distinct hues on land fills; continent names and
--- the top-5-by-area countries per continent are labelled.
+-- Inside each slot: a "land" disc (sized by area) and a crimson
+-- "population" disc (sized by pop / globalDensity), the larger drawn
+-- first.  The picture is a Hylograph HATS tree (`worldMap`, below), so
+-- it is drawn by keys: hover a country, or edit and watch it change.
 
 import Prelude
 
@@ -236,6 +235,14 @@ import Data.Number (sqrt)
 import Data.Number.Format (toString) as Num
 import Data.Tuple (Tuple(..))
 import DataViz.Layout.Hierarchy.Pack (HierarchyData(..), PackNode(..), defaultPackConfig, hierarchy, pack)
+import Data.Int (round, toNumber)
+import Data.Nullable (Nullable, toNullable)
+import Hylograph.HATS (ElementType(..), HighlightClass(..), TooltipTrigger(..), Tree, elem, forEach, onCoordinatedHighlightWithTooltip, withBehaviors)
+import Hylograph.HATS.Friendly as F
+import Hylograph.HATS.InterpreterTick (rerender)
+import Hylograph.Simulation (Engine(..), SimulationEvent(..), center, collide, dynamic, manyBody, positionX, positionY, runSimulation, setup, static, subscribe, withRadius, withStrength, withX, withY)
+import Hylograph.Simulation.HATS (tickUpdate)
+import Playground.Runtime (Live(..))
 
 
 type Country =
@@ -553,20 +560,6 @@ contFill c = case c of
   "Oceania"       -> "#d48a4a"
   _               -> "#888"
 
-contStyleLand :: String -> String
-contStyleLand c = "fill-opacity=\"0.55\" stroke=\"#111\" stroke-width=\"0.7\" fill=\"" <> contFill c <> "\""
-
-contStyleBub :: String -> String
-contStyleBub c = "fill=\"" <> contFill c <> "\" fill-opacity=\"0.10\" stroke=\"" <> contFill c <> "\" stroke-width=\"1\""
-
-overlayStyle :: String
-overlayStyle = "fill=\"#a01c4c\" fill-opacity=\"0.35\" stroke=\"none\""
-
-circleAt :: Number -> Number -> Number -> String -> String
-circleAt x y r sty =
-  "<circle cx=\"" <> Num.toString x <> "\" cy=\"" <> Num.toString y
-    <> "\" r=\"" <> Num.toString r <> "\" " <> sty <> "/>"
-
 topCodesByArea :: Array String
 topCodesByArea =
   let sortDesc xs = Array.sortBy (\a b -> compare b.areaKm2 a.areaKm2) xs
@@ -574,53 +567,159 @@ topCodesByArea =
       pairs = Map.toUnfoldable byContinent :: Array (Tuple String (Array Country))
   in map _.code (Array.concatMap pick pairs)
 
-renderLeafPair :: Maybe String -> PackNode String -> String
-renderLeafPair mcont (PackNode n) =
-  case Map.lookup n.data_ byCode of
-    Nothing -> ""
-    Just c ->
-      let leafV  = leafValue c
-          rLand  = n.r * sqrt (c.areaKm2 / leafV)
-          rOver  = n.r * sqrt ((c.population / globalDensity) / leafV)
-          landSty = contStyleLand (case mcont of
-                                     Just cn -> cn
-                                     Nothing -> "")
-      in if rOver > rLand
-           then circleAt n.x n.y rOver overlayStyle
-                  <> circleAt n.x n.y rLand landSty
-           else circleAt n.x n.y rLand landSty
-                  <> circleAt n.x n.y rOver overlayStyle
+-- ---- Drawing: a HATS tree ----
+-- The picture is a value of type `Tree`: elements, and folds over data
+-- with a key for each item.  Hylograph's interpreter draws it in the
+-- Render column, and draws the *difference* when you edit: change a
+-- colour or the padding above and the circles move to their new places.
 
-renderLand :: Maybe String -> PackNode String -> String
-renderLand mcont (PackNode n) = case n.depth of
-  0 -> circleAt n.x n.y n.r "fill=\"none\" stroke=\"#ddd\" stroke-width=\"0.5\""
-         <> foldl (\acc k -> acc <> renderLand Nothing k) "" n.children
-  1 -> circleAt n.x n.y n.r (contStyleBub n.data_)
-         <> foldl (\acc k -> acc <> renderLand (Just n.data_) k) "" n.children
-  _ -> renderLeafPair mcont (PackNode n)
+-- A country, where the pack layout put it.
+type Placed = { country :: Country, x :: Number, y :: Number, r :: Number }
 
-renderLabels :: PackNode String -> String
-renderLabels (PackNode n) =
-  let contLabel cn =
-        "<text x=\"" <> Num.toString n.x <> "\" y=\"" <> Num.toString (n.y - n.r - 4.0)
-          <> "\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\" fill=\"#222\" font-family=\"system-ui,sans-serif\">"
-          <> cn <> "</text>"
-      codeLabel co =
-        "<text x=\"" <> Num.toString n.x <> "\" y=\"" <> Num.toString (n.y + 3.0)
-          <> "\" text-anchor=\"middle\" font-size=\"9\" fill=\"#111\" font-family=\"system-ui,sans-serif\" style=\"paint-order:stroke;stroke:#fff;stroke-width:2px;\">"
-          <> co <> "</text>"
-  in case n.depth of
-       0 -> foldl (\acc k -> acc <> renderLabels k) "" n.children
-       1 -> foldl (\acc k -> acc <> renderLabels k) "" n.children <> contLabel n.data_
-       _ -> if Array.elem n.data_ topCodesByArea then codeLabel n.data_ else ""
+placed :: PackNode String -> Maybe Placed
+placed (PackNode n) =
+  Map.lookup n.data_ byCode <#> \country -> { country, x: n.x, y: n.y, r: n.r }
 
-colouredSvg :: String
-colouredSvg =
-  "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 800\">"
-    <> renderLand Nothing packedLayout
-    <> renderLabels packedLayout
-    <> "</svg>"
+continentNodes :: Array (PackNode String)
+continentNodes = case packedLayout of
+  PackNode world -> world.children
 
+nodeName :: PackNode String -> String
+nodeName (PackNode n) = n.data_
+
+describe :: Country -> String
+describe c =
+  c.name <> ": " <> millions c.areaKm2 <> "M km2, " <> millions c.population <> "M people"
+  where
+  millions v = Num.toString (toNumber (round (v / 100000.0)) / 10.0)
+
+-- Hovering a country marks it, keeps its continent, and dims the rest.
+-- Every element given a behaviour of the same group hears about it.
+hover :: Country -> Tree -> Tree
+hover c = withBehaviors
+  [ onCoordinatedHighlightWithTooltip
+      { identify: c.code
+      , classify: \hovered ->
+          if hovered == c.code then Primary
+          else if (Map.lookup hovered byCode <#> _.continent) == Just c.continent then Related
+          else Dimmed
+      , group: Just "world"
+      , tooltip: Just { content: describe c, showWhen: OnHover, borderColor: Just (contFill c.continent) }
+      }
+  ]
+
+-- Two discs in the country's slot: land area, and population at the
+-- world's mean density.  The larger is drawn first.
+countryDiscs :: Placed -> Tree
+countryDiscs p =
+  let leafV = leafValue p.country
+      rLand = p.r * sqrt (p.country.areaKm2 / leafV)
+      rPeople = p.r * sqrt ((p.country.population / globalDensity) / leafV)
+      land = elem Circle
+        [ F.cx p.x, F.cy p.y, F.r rLand
+        , F.fill (contFill p.country.continent), F.fillOpacity "0.55"
+        , F.stroke "#111", F.strokeWidth 0.7
+        ] []
+      people = elem Circle
+        [ F.cx p.x, F.cy p.y, F.r rPeople
+        , F.fill "#a01c4c", F.fillOpacity "0.35"
+        ] []
+  in hover p.country $ elem Group [ F.class_ "country" ]
+       (if rPeople > rLand then [ people, land ] else [ land, people ])
+
+codeLabel :: Placed -> Tree
+codeLabel p = elem Text
+  [ F.x p.x, F.y (p.y + 3.0), F.textAnchor "middle", F.fontSize "9"
+  , F.fill "#111", F.fontFamily "system-ui,sans-serif"
+  , F.style "paint-order:stroke;stroke:#fff;stroke-width:2px;pointer-events:none"
+  , F.attr "textContent" p.country.code
+  ] []
+
+continentBubble :: PackNode String -> Tree
+continentBubble (PackNode c) =
+  let slots = Array.mapMaybe placed c.children
+  in elem Group []
+       [ elem Circle
+           [ F.cx c.x, F.cy c.y, F.r c.r
+           , F.fill (contFill c.data_), F.fillOpacity "0.10"
+           , F.stroke (contFill c.data_), F.strokeWidth 1.0
+           ] []
+       , forEach "countries" slots _.country.code countryDiscs
+       , forEach "codes" (Array.filter (\p -> Array.elem p.country.code topCodesByArea) slots)
+           _.country.code codeLabel
+       ]
+
+continentName :: PackNode String -> Tree
+continentName (PackNode c) = elem Text
+  [ F.x c.x, F.y (c.y - c.r - 4.0), F.textAnchor "middle", F.fontSize "14"
+  , F.fontWeight "600", F.fill "#222", F.fontFamily "system-ui,sans-serif"
+  , F.attr "textContent" c.data_
+  ] []
+
+worldMap :: Tree
+worldMap =
+  elem SVG [ F.viewBox 0.0 0.0 800.0 800.0 ]
+    [ forEach "continents" continentNodes nodeName continentBubble
+    , forEach "continent-names" continentNodes nodeName continentName
+    ]
+
+-- ---- Something live: the same countries under forces ----
+-- `Live` is given the place it may draw in, starts, and returns how to
+-- stop.  The bodies start where the pack layout put them; the tree is
+-- drawn once, and each tick of the simulation only moves the groups.
+
+type Body =
+  { id :: Int, x :: Number, y :: Number, vx :: Number, vy :: Number
+  , fx :: Nullable Number, fy :: Nullable Number
+  , country :: Country, radius :: Number
+  }
+
+bodies :: Array Body
+bodies = Array.mapWithIndex body (Array.concatMap slotsOf continentNodes)
+  where
+  slotsOf (PackNode c) = Array.mapMaybe placed c.children
+  body i p =
+    { id: i, x: p.x, y: p.y, vx: 0.0, vy: 0.0
+    , fx: toNullable Nothing, fy: toNullable Nothing
+    , country: p.country, radius: p.r
+    }
+
+swarmTree :: Array Body -> Tree
+swarmTree bs =
+  elem SVG [ F.viewBox 0.0 0.0 800.0 800.0 ]
+    [ forEach "bodies" bs (\b -> b.country.code) \b ->
+        hover b.country $ elem Group
+          [ F.attr "data-id" (show b.id)
+          , F.transform ("translate(" <> Num.toString b.x <> "," <> Num.toString b.y <> ")")
+          ]
+          [ elem Circle
+              [ F.r b.radius, F.fill (contFill b.country.continent), F.fillOpacity "0.8"
+              , F.stroke "#333", F.strokeWidth 0.5
+              ] []
+          ]
+    ]
+
+swarm :: Live
+swarm = Live \selector -> do
+  _ <- rerender selector (swarmTree bodies)
+  { handle, events } <- runSimulation
+    { engine: Pure
+    , setup: setup "swarm"
+        [ center "centre" # withX (static 400.0) # withY (static 400.0)
+        , positionX "towardCx" # withX (static 400.0) # withStrength (static 0.05)
+        , positionY "towardCy" # withY (static 400.0) # withStrength (static 0.05)
+        , manyBody "repel" # withStrength (static (-8.0))
+        , collide "collide" # withRadius (dynamic \b -> b.radius + 1.0) # withStrength (static 0.85)
+        ]
+    , nodes: bodies
+    , links: []
+    , container: selector
+    , alphaMin: 0.001
+    }
+  unsubscribe <- subscribe events case _ of
+    Tick _ -> handle.getNodes >>= tickUpdate selector
+    _ -> pure unit
+  pure (unsubscribe *> handle.stop)
 
 """
   , cells:
@@ -638,42 +737,11 @@ colouredSvg =
         }
       , { id: "c4", kind: "expr"
         , source:
-            """colouredSvg"""
+            """worldMap"""
         }
       , { id: "c5", kind: "expr"
         , source:
-            """let
-  contColour cn = case cn of
-    "Asia"          -> "#c74e4e"
-    "Africa"        -> "#d4a017"
-    "Europe"        -> "#4a7a9f"
-    "North America" -> "#5d8c5d"
-    "South America" -> "#9b6bb4"
-    "Oceania"       -> "#d48a4a"
-    _               -> "#888"
-  maxLeaf = foldl max 0.0 (map leafValue countries)
-  scale = 42.0 / sqrt maxLeaf
-  toNode c =
-    { id: c.code
-    , label: c.code
-    , fill: contColour c.continent
-    , radius: sqrt (leafValue c) * scale
-    }
-in
-  ForceRender
-    { width: 800.0
-    , height: 800.0
-    , nodes: map toNode countries
-    , links: [] :: Array ForceLink
-    , forces:
-        [ Center    { name: "centre",   x: 400.0, y: 400.0 }
-        , PositionX { name: "towardCx", x: 400.0, strength: 0.05 }
-        , PositionY { name: "towardCy", y: 400.0, strength: 0.05 }
-        , ManyBody  { name: "repel",    strength: -8.0 }
-        , Collide   { name: "collide",  radius: 12.0, strength: 0.85 }
-        ]
-    }
-"""
+            """swarm"""
         }
       ]
   }

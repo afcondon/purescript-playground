@@ -21,10 +21,101 @@ function stopSim(el) {
   }
 }
 
-export const _renderInto = (el) => (rawJson) => () => {
-  stopSim(el);
+// Cells drawn in the page from the compiled module itself: a HATS tree, or
+// something live (Playground.Runtime.Live). Neither can cross from the
+// worker as a value, so the worker says only which the cell is, and the
+// cell is taken from the session's Main module (LocalCompiler.js leaves
+// where it is in window.__atelierSession) and run here, with the library
+// modules of the same module graph. That last part matters: a tree built by
+// the session's copy of Hylograph.HATS is drawn by that copy's interpreter.
+const mounts = new WeakMap();  // container -> { kind, token, stop, pause, grace }
+let mountSeq = 0;
+// A run starts by forgetting every cell's value. What is drawn stays for
+// this long, so that the next run's tree is a change to it (keys join,
+// transitions run) and not a blank followed by a new picture.
+const GRACE_MS = 2500;
 
+function unmount(el) {
+  const m = mounts.get(el);
+  if (!m) return;
+  clearTimeout(m.grace);
+  m.token.cancelled = true;
+  try { m.stop(); } catch (e) { console.error(e); }
+  mounts.delete(el);
+  el.innerHTML = "";
+}
+
+const mountKind = (v) =>
+  v && v.$ctor === "Hylograph.HATS.Tree" ? "tree"
+    : v && v.$ctor === "Playground.Runtime.Live" ? "live"
+    : null;
+
+async function mountFromModule(el, cellId, kind) {
+  const session = window.__atelierSession;
+  if (!session) {
+    // The server's bundle runs whole in the worker; there is no module to take the cell from.
+    unmount(el);
+    el.textContent = "Drawn only by the in-page compiler (standalone.html).";
+    return;
+  }
+  const prev = mounts.get(el);
+  const token = { cancelled: false };
+  if (prev) { clearTimeout(prev.grace); prev.token.cancelled = true; prev.token = token; }
+  else mounts.set(el, { kind: "pending", token, stop: () => {} });
+  if (!el.id) el.id = `atelier-mount-${++mountSeq}`;
+  const selector = `#${el.id}`;
+  const lib = (mod) => session.library(mod).then((url) => import(url));
+  try {
+    const main = await import(session.mainUrl);
+    let value = main[`cell_${cellId}`];
+    if (kind === "tree") {
+      const [tick, transitions, maybe] = await Promise.all(
+        ["Hylograph.HATS.InterpreterTick", "Hylograph.HATS.Transitions", "Data.Maybe"].map(lib));
+      if (token.cancelled) return;
+      const was = mounts.get(el);
+      if (was && was.kind === "tree") was.pause(); else if (was) { was.stop(); el.innerHTML = ""; }
+      if (typeof value === "function") value = value();  // an `Effect Tree` cell
+      const result = tick.rerender(selector)(value)();
+      let frame = 0;
+      if (result.transitions instanceof maybe.Just) {
+        let moving = result.transitions.value0;
+        let last = performance.now();
+        const step = (now) => {
+          const r = transitions.tickTransitions(now - last)(moving)();
+          last = now;
+          if (r instanceof transitions.Running) { moving = r.value0; frame = requestAnimationFrame(step); }
+        };
+        frame = requestAnimationFrame(step);
+      }
+      mounts.set(el, {
+        kind, token,
+        pause: () => cancelAnimationFrame(frame),
+        stop: () => { cancelAnimationFrame(frame); tick.clearContainer(selector)(); },
+      });
+    } else {
+      if (token.cancelled) return;
+      const was = mounts.get(el);
+      if (was) { was.stop(); el.innerHTML = ""; }
+      const stop = value(selector)();
+      mounts.set(el, { kind, token, pause: () => {}, stop: () => { stop(); } });
+    }
+  } catch (e) {
+    if (token.cancelled) return;
+    console.error(e);
+    unmount(el);
+    el.textContent = `Could not draw this cell: ${e && e.message || e}`;
+  }
+}
+
+export const _renderInto = (el) => (cellId) => (rawJson) => () => {
   if (!rawJson || rawJson.trim() === "") {
+    const m = mounts.get(el);
+    if (m) {
+      clearTimeout(m.grace);
+      m.grace = setTimeout(() => unmount(el), GRACE_MS);
+      return;
+    }
+    stopSim(el);
     el.innerHTML = "";
     return;
   }
@@ -33,9 +124,20 @@ export const _renderInto = (el) => (rawJson) => () => {
   try {
     v = JSON.parse(rawJson);
   } catch (_e) {
+    unmount(el);
+    stopSim(el);
     el.innerHTML = "";
     return;
   }
+
+  const kind = mountKind(v);
+  if (kind) {
+    stopSim(el);
+    mountFromModule(el, cellId, kind);
+    return;
+  }
+  unmount(el);
+  stopSim(el);
 
   // Static SVG string (PVString starting with <svg or <?xml)
   if (typeof v === "string") {
@@ -66,6 +168,7 @@ export const _renderInto = (el) => (rawJson) => () => {
 };
 
 export const _cleanup = (el) => () => {
+  unmount(el);
   stopSim(el);
   el.innerHTML = "";
 };
