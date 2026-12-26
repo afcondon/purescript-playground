@@ -39,7 +39,31 @@ worker and `registry.js` is its file (BSD-3-Clause, licence beside this file).
   2.7 MB with brotli).
 - A compile is 180 to 300 ms for the Monads starters and 700 ms for the
   world-map starter, whose module is 250 countries long.
-- Building the assets compiles 541 modules in about 70 s, once.
+- Building the assets compiled 541 modules in about 70 s, once. With
+  hylograph-selection and hylograph-simulation added (2026-12-26) it is 703
+  modules in about 94 s, and 5.3 MB with brotli where it was 4.6 MB.
+- The Hylograph starters compile in about 1.4 s (their modules carry data).
+
+## Cells that are Hylograph
+
+A cell whose value is a `Hylograph.HATS.Tree`, or a `Playground.Runtime.Live`
+(given the selector of its container, start; return how to stop), cannot
+cross from the worker as a value: it is made of functions. The worker reports
+only which the cell is. The page then takes `cell_<id>` from the session's
+compiled `Main` module and runs it in the Render column with the library
+modules of the same module graph (`RenderView.js`, `window.__atelierSession`),
+so Hylograph's own interpreter draws it: keys, hover, tooltips, transitions,
+simulations.
+
+- What is drawn stays while the next run starts, so an edit is a *change* to
+  the picture: a fold with an update transition moves its kept elements.
+- `Playground.Runtime.draw` is `rerender` plus running the transitions, for a
+  `Live` that draws again when something happens.
+- The cell is evaluated a second time, on the main thread, after the worker
+  has shown that the module evaluates. What a behaviour does on a click runs
+  there with no time limit.
+- The server's bundle runs whole in the worker, so in server mode such a cell
+  is not drawn.
 
 ## Not done
 

@@ -70,6 +70,7 @@ starters =
   , monadsWithAff
   , erlangProcesses
   , worldBubbles
+  , chimera
   ]
 
 -- ---- 1. Cross-runtime: Maybe / Array / Either ----
@@ -742,6 +743,322 @@ swarm = Live \selector -> do
       , { id: "c5", kind: "expr"
         , source:
             """swarm"""
+        }
+      ]
+  }
+
+-- ---- Chimera: one keyed join, a different form in every room ----
+chimera :: Starter
+chimera =
+  { key: "chimera"
+  , label: "Chimera: forms that morph"
+  , description: "Six rooms, each drawing its countries as bubbles, tiles or bars. Click a room and the same elements glide into the next form. Needs the in-page compiler."
+  , compat: { browser: true, node: false, purerl: false }
+  , moduleSource:
+      """module Scratch where
+
+-- Chimera: one picture, a different form in every room.
+--
+-- Each continent is a room, and each room draws its ten most populous
+-- countries in a form of its own: packed bubbles, a treemap, or bars.
+-- Every country is ONE rectangle with ONE key, whatever the form (a
+-- bubble is a square with fully rounded corners).  So when a room
+-- changes form its countries are not redrawn, they are *moved*: the
+-- same elements glide to their new place and shape.
+--
+-- Try it: click a room in the second picture to give it the next form.
+-- Or edit `startingForms` below and watch the first picture change.
+-- Hovering a country marks it in both.
+
+import Prelude
+
+import Data.Array as Array
+import Data.Foldable (foldl)
+import Data.Int (round, toNumber)
+import Data.Map (Map)
+import Data.Map as Map
+import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Number.Format (toString) as Num
+import Data.Time.Duration (Milliseconds(..))
+import Data.Tuple (Tuple(..))
+import DataViz.Layout.Hierarchy.Core as Hierarchy
+import DataViz.Layout.Hierarchy.Pack (HierarchyData(..), PackNode(..), defaultPackConfig, hierarchy, pack)
+import DataViz.Layout.Hierarchy.Treemap (TreemapNode(..), defaultTreemapConfig, treemap)
+import Effect (Effect)
+import Effect.Ref as Ref
+import Hylograph.HATS (ElementType(..), GUPSpec, HighlightClass(..), TooltipTrigger(..), Tree, elem, forEach, forEachWithGUP, onClick, onCoordinatedHighlightWithTooltip, withBehaviors)
+import Hylograph.HATS.Friendly as F
+import Hylograph.Transition.Types (Easing(..))
+import Playground.Runtime (Live(..), draw)
+
+-- ---- The forms ----
+
+data Form = Bubbles | Tiles | Bars
+
+derive instance eqForm :: Eq Form
+
+formName :: Form -> String
+formName = case _ of
+  Bubbles -> "bubbles"
+  Tiles -> "tiles"
+  Bars -> "bars"
+
+nextForm :: Form -> Form
+nextForm = case _ of
+  Bubbles -> Tiles
+  Tiles -> Bars
+  Bars -> Bubbles
+
+-- Which form each room starts in.  Change one and watch.
+startingForms :: Map String Form
+startingForms = Map.fromFoldable
+  [ Tuple "Asia" Bubbles
+  , Tuple "Africa" Tiles
+  , Tuple "Europe" Bars
+  , Tuple "North America" Tiles
+  , Tuple "South America" Bubbles
+  , Tuple "Oceania" Bars
+  ]
+
+-- ---- Rooms ----
+
+type Room = { continent :: String, x :: Number, y :: Number, size :: Number }
+
+rooms :: Array Room
+rooms = Array.mapWithIndex room
+  [ "Asia", "Africa", "Europe", "North America", "South America", "Oceania" ]
+  where
+  room i continent =
+    { continent
+    , x: 20.0 + toNumber (i `mod` 3) * 260.0
+    , y: 36.0 + toNumber (i / 3) * 276.0
+    , size: 240.0
+    }
+
+inRoom :: Room -> Array Country
+inRoom room = Array.filter (\c -> c.continent == room.continent) countries
+
+-- ---- One shape for every form ----
+
+-- A rectangle with rounded corners.  `rx` at half the side is a circle.
+type Shape = { country :: Country, x :: Number, y :: Number, w :: Number, h :: Number, rx :: Number }
+
+shapes :: Form -> Room -> Array Shape
+shapes form room = case form of
+  Bubbles -> bubbles room
+  Tiles -> tiles room
+  Bars -> bars room
+
+bubbles :: Room -> Array Shape
+bubbles room =
+  let leaf c = HierarchyData { data_: c.code, value: Just c.people, children: Nothing }
+      tree = HierarchyData { data_: "", value: Nothing, children: Just (map leaf (inRoom room)) }
+      config = defaultPackConfig { size = { width: room.size, height: room.size }, padding = 2.0 }
+      shape (PackNode n) = Map.lookup n.data_ byCode <#> \country ->
+        { country, x: room.x + n.x - n.r, y: room.y + n.y - n.r, w: 2.0 * n.r, h: 2.0 * n.r, rx: n.r }
+  in case pack config (hierarchy tree) of
+       PackNode root -> Array.mapMaybe shape root.children
+
+-- The treemap's hierarchy is built from any value and a way to find its
+-- children: `Nothing` is the room, `Just country` a leaf.
+tiles :: Room -> Array Shape
+tiles room =
+  let children = case _ of
+        Nothing -> Just (map Just (inRoom room))
+        Just _ -> Nothing
+      valued = Hierarchy.sum (Hierarchy.hierarchy Nothing children) (maybe 0.0 _.people)
+      config = defaultTreemapConfig { size = { width: room.size, height: room.size }, paddingInner = 2.0 }
+      shape (TNode n) = n.data_ <#> \country ->
+        { country, x: room.x + n.x0, y: room.y + n.y0, w: n.x1 - n.x0, h: n.y1 - n.y0, rx: 2.0 }
+  in case treemap config valued of
+       TNode root -> Array.mapMaybe shape root.children
+
+bars :: Room -> Array Shape
+bars room =
+  let sorted = Array.sortBy (\a b -> compare b.people a.people) (inRoom room)
+      most = foldl (\m c -> max m c.people) 1.0 sorted
+      row = room.size / toNumber (max 1 (Array.length sorted))
+      shape i country =
+        { country, x: room.x, y: room.y + toNumber i * row
+        , w: max 2.0 (room.size * country.people / most), h: row - 2.0, rx: 0.0
+        }
+  in Array.mapWithIndex shape sorted
+
+-- ---- The picture ----
+
+colour :: String -> String
+colour = case _ of
+  "Asia"          -> "#c74e4e"
+  "Africa"        -> "#d4a017"
+  "Europe"        -> "#4a7a9f"
+  "North America" -> "#5d8c5d"
+  "South America" -> "#9b6bb4"
+  "Oceania"       -> "#d48a4a"
+  _               -> "#888"
+
+-- How a kept country gets from where it was to where it is now.
+glide :: GUPSpec
+glide =
+  let over = { duration: Milliseconds 700.0, delay: Nothing, staggerDelay: Just 6.0, easing: Just CubicInOut }
+  in { enter: Nothing, update: Just { attrs: [], transition: Just over }, exit: Nothing }
+
+hover :: Country -> Tree -> Tree
+hover c = withBehaviors
+  [ onCoordinatedHighlightWithTooltip
+      { identify: c.code
+      , classify: \hovered ->
+          if hovered == c.code then Primary
+          else if (Map.lookup hovered byCode <#> _.continent) == Just c.continent then Related
+          else Dimmed
+      , group: Just "chimera"
+      , tooltip: Just
+          { content: c.name <> ": " <> Num.toString (toNumber (round (c.people / 100000.0)) / 10.0) <> "M people"
+          , showWhen: OnHover
+          , borderColor: Just (colour c.continent)
+          }
+      }
+  ]
+
+-- The picture for a choice of forms.  `chosen` is what a click on a
+-- room does; a picture that is only looked at passes `\_ -> pure unit`.
+picture :: Map String Form -> (String -> Effect Unit) -> Tree
+picture forms chosen =
+  let formOf room = fromMaybe Bubbles (Map.lookup room.continent forms)
+      allShapes = Array.concatMap (\room -> shapes (formOf room) room) rooms
+      labelled = Array.filter (\s -> s.w > 30.0 && s.h > 12.0) allShapes
+  in elem SVG [ F.viewBox 0.0 0.0 800.0 590.0 ]
+       [ forEach "rooms" rooms _.continent \room ->
+           withBehaviors [ onClick (chosen room.continent) ] $
+             elem Group [ F.style "cursor:pointer" ]
+               [ elem Rect
+                   [ F.x (room.x - 6.0), F.y (room.y - 22.0)
+                   , F.width (room.size + 12.0), F.height (room.size + 30.0)
+                   , F.fill "#f4f3ee", F.attr "rx" "3"
+                   ] []
+               , elem Text
+                   [ F.x room.x, F.y (room.y - 7.0), F.fontSize "12", F.fontWeight "600"
+                   , F.fill "#222", F.fontFamily "system-ui,sans-serif"
+                   , F.attr "textContent" (room.continent <> "  ·  " <> formName (formOf room))
+                   ] []
+               ]
+       , forEachWithGUP "countries" allShapes _.country.code
+           ( \s -> hover s.country $ withBehaviors [ onClick (chosen s.country.continent) ] $
+               elem Rect
+                 [ F.x s.x, F.y s.y, F.width s.w, F.height s.h, F.attrNum "rx" s.rx
+                 , F.fill (colour s.country.continent), F.fillOpacity "0.75"
+                 , F.stroke "#fff", F.strokeWidth 0.5, F.style "cursor:pointer"
+                 ] []
+           )
+           glide
+       , forEachWithGUP "codes" labelled _.country.code
+           ( \s -> elem Text
+               [ F.x (s.x + min 16.0 (s.w / 2.0)), F.y (s.y + s.h / 2.0 + 3.0)
+               , F.textAnchor "middle", F.fontSize "9", F.fill "#111"
+               , F.fontFamily "system-ui,sans-serif", F.style "pointer-events:none"
+               , F.attr "textContent" s.country.code
+               ] []
+           )
+           glide
+       ]
+
+-- ---- Something live: click a room for its next form ----
+
+chimera :: Live
+chimera = Live \selector -> do
+  forms <- Ref.new startingForms
+  let
+    redraw :: Unit -> Effect Unit
+    redraw _ = do
+      now <- Ref.read forms
+      draw selector $ picture now \continent -> do
+        Ref.modify_ (Map.alter (map nextForm) continent) forms
+        redraw unit
+  redraw unit
+  pure (pure unit)
+
+-- ---- Data: the ten most populous countries of each continent ----
+
+type Country = { code :: String, name :: String, continent :: String, area :: Number, people :: Number }
+
+byCode :: Map String Country
+byCode = Map.fromFoldable (map (\c -> Tuple c.code c) countries)
+
+countries :: Array Country
+countries =
+  [ { code: "IND", name: "India", continent: "Asia", area: 3287263.0, people: 1417492000.0 }
+  , { code: "CHN", name: "China", continent: "Asia", area: 9706961.0, people: 1408280000.0 }
+  , { code: "IDN", name: "Indonesia", continent: "Asia", area: 1904569.0, people: 284438782.0 }
+  , { code: "PAK", name: "Pakistan", continent: "Asia", area: 796095.0, people: 241499431.0 }
+  , { code: "BGD", name: "Bangladesh", continent: "Asia", area: 147570.0, people: 169828911.0 }
+  , { code: "RUS", name: "Russia", continent: "Asia", area: 17098246.0, people: 146028325.0 }
+  , { code: "JPN", name: "Japan", continent: "Asia", area: 377930.0, people: 123210000.0 }
+  , { code: "PHL", name: "Philippines", continent: "Asia", area: 342353.0, people: 114123600.0 }
+  , { code: "VNM", name: "Vietnam", continent: "Asia", area: 331212.0, people: 101343800.0 }
+  , { code: "IRN", name: "Iran", continent: "Asia", area: 1648195.0, people: 85961000.0 }
+  , { code: "NGA", name: "Nigeria", continent: "Africa", area: 923768.0, people: 223800000.0 }
+  , { code: "COD", name: "DR Congo", continent: "Africa", area: 2344858.0, people: 112832000.0 }
+  , { code: "ETH", name: "Ethiopia", continent: "Africa", area: 1104300.0, people: 111652998.0 }
+  , { code: "EGY", name: "Egypt", continent: "Africa", area: 1002450.0, people: 107271260.0 }
+  , { code: "TZA", name: "Tanzania", continent: "Africa", area: 947303.0, people: 68153004.0 }
+  , { code: "ZAF", name: "South Africa", continent: "Africa", area: 1221037.0, people: 63100945.0 }
+  , { code: "KEN", name: "Kenya", continent: "Africa", area: 580367.0, people: 53330978.0 }
+  , { code: "SDN", name: "Sudan", continent: "Africa", area: 1886068.0, people: 51662000.0 }
+  , { code: "DZA", name: "Algeria", continent: "Africa", area: 2381741.0, people: 47400000.0 }
+  , { code: "UGA", name: "Uganda", continent: "Africa", area: 241550.0, people: 45905417.0 }
+  , { code: "DEU", name: "Germany", continent: "Europe", area: 357114.0, people: 83491249.0 }
+  , { code: "GBR", name: "United Kingdom", continent: "Europe", area: 244376.0, people: 69281437.0 }
+  , { code: "FRA", name: "France", continent: "Europe", area: 543908.0, people: 66351959.0 }
+  , { code: "ITA", name: "Italy", continent: "Europe", area: 301336.0, people: 58927633.0 }
+  , { code: "ESP", name: "Spain", continent: "Europe", area: 505992.0, people: 49315949.0 }
+  , { code: "POL", name: "Poland", continent: "Europe", area: 312679.0, people: 37392000.0 }
+  , { code: "UKR", name: "Ukraine", continent: "Europe", area: 603550.0, people: 32862000.0 }
+  , { code: "ROU", name: "Romania", continent: "Europe", area: 238391.0, people: 19036031.0 }
+  , { code: "NLD", name: "Netherlands", continent: "Europe", area: 41865.0, people: 18100436.0 }
+  , { code: "BEL", name: "Belgium", continent: "Europe", area: 30528.0, people: 11825551.0 }
+  , { code: "USA", name: "United States", continent: "North America", area: 9525067.0, people: 340110988.0 }
+  , { code: "MEX", name: "Mexico", continent: "North America", area: 1964375.0, people: 130575786.0 }
+  , { code: "CAN", name: "Canada", continent: "North America", area: 9984670.0, people: 41651653.0 }
+  , { code: "GTM", name: "Guatemala", continent: "North America", area: 108889.0, people: 18079810.0 }
+  , { code: "HTI", name: "Haiti", continent: "North America", area: 27750.0, people: 11867032.0 }
+  , { code: "DOM", name: "Dominican Republic", continent: "North America", area: 48671.0, people: 10771504.0 }
+  , { code: "HND", name: "Honduras", continent: "North America", area: 112492.0, people: 9892632.0 }
+  , { code: "CUB", name: "Cuba", continent: "North America", area: 109884.0, people: 9748007.0 }
+  , { code: "NIC", name: "Nicaragua", continent: "North America", area: 130373.0, people: 6803886.0 }
+  , { code: "SLV", name: "El Salvador", continent: "North America", area: 21041.0, people: 6029976.0 }
+  , { code: "BRA", name: "Brazil", continent: "South America", area: 8515767.0, people: 213421037.0 }
+  , { code: "COL", name: "Colombia", continent: "South America", area: 1141748.0, people: 53057212.0 }
+  , { code: "ARG", name: "Argentina", continent: "South America", area: 2780400.0, people: 46735004.0 }
+  , { code: "PER", name: "Peru", continent: "South America", area: 1285216.0, people: 34350244.0 }
+  , { code: "VEN", name: "Venezuela", continent: "South America", area: 916445.0, people: 28517000.0 }
+  , { code: "CHL", name: "Chile", continent: "South America", area: 756102.0, people: 20206953.0 }
+  , { code: "ECU", name: "Ecuador", continent: "South America", area: 276841.0, people: 18103660.0 }
+  , { code: "BOL", name: "Bolivia", continent: "South America", area: 1098581.0, people: 11365333.0 }
+  , { code: "PRY", name: "Paraguay", continent: "South America", area: 406752.0, people: 6109644.0 }
+  , { code: "URY", name: "Uruguay", continent: "South America", area: 181034.0, people: 3499451.0 }
+  , { code: "AUS", name: "Australia", continent: "Oceania", area: 7692024.0, people: 27536874.0 }
+  , { code: "PNG", name: "Papua New Guinea", continent: "Oceania", area: 462840.0, people: 11781559.0 }
+  , { code: "NZL", name: "New Zealand", continent: "Oceania", area: 268838.0, people: 5324700.0 }
+  , { code: "TLS", name: "Timor-Leste", continent: "Oceania", area: 14874.0, people: 1391221.0 }
+  , { code: "FJI", name: "Fiji", continent: "Oceania", area: 18272.0, people: 900869.0 }
+  , { code: "SLB", name: "Solomon Islands", continent: "Oceania", area: 28896.0, people: 750325.0 }
+  , { code: "VUT", name: "Vanuatu", continent: "Oceania", area: 12189.0, people: 321409.0 }
+  , { code: "PYF", name: "French Polynesia", continent: "Oceania", area: 4167.0, people: 279500.0 }
+  , { code: "NCL", name: "New Caledonia", continent: "Oceania", area: 18575.0, people: 264596.0 }
+  , { code: "WSM", name: "Samoa", continent: "Oceania", area: 2842.0, people: 205557.0 }
+  ]
+"""
+  , cells:
+      [ { id: "c1", kind: "expr"
+        , source:
+            """picture startingForms \_ -> pure unit"""
+        }
+      , { id: "c2", kind: "expr"
+        , source:
+            """chimera"""
+        }
+      , { id: "c3", kind: "expr"
+        , source:
+            """map (\room -> { room: room.continent, countries: Array.length (inRoom room) }) rooms"""
         }
       ]
   }

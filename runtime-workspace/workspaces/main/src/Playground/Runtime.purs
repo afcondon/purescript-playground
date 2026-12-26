@@ -9,6 +9,7 @@ module Playground.Runtime
   , ForceLink
   , AtelierForceSpec(..)
   , Live(..)
+  , draw
   , emit
   , done
   ) where
@@ -31,6 +32,9 @@ import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
 import Foreign.Object as Object
 import Hylograph.HATS (Tree)
+import Hylograph.HATS.InterpreterTick (rerender)
+import Hylograph.HATS.Transitions (HATSTransitions, TransitionResult(..), tickTransitions)
+import Hylograph.Transition.RAF (Timestamp, performanceNow, requestAnimationFrame)
 import Prim.Row as Row
 import Prim.RowList as RL
 import Record (get) as Record
@@ -98,6 +102,26 @@ newtype ForceRender = ForceRender
 -- | reports only that the cell is one; the page then takes the cell from
 -- | the compiled module itself and runs it in the Render column.
 newtype Live = Live (String -> Effect (Effect Unit))
+
+-- | Draw a tree in the element a selector names, changing what an earlier
+-- | draw left there, and run its transitions to their end. For a `Live`
+-- | that draws again when something happens: `rerender` alone starts the
+-- | transitions but leaves moving them to its caller.
+draw :: String -> Tree -> Effect Unit
+draw selector tree = do
+  result <- rerender selector tree
+  case result.transitions of
+    Nothing -> pure unit
+    Just moving -> do
+      now <- performanceNow
+      animate now moving
+  where
+  animate :: Timestamp -> HATSTransitions -> Effect Unit
+  animate last moving = void $ requestAnimationFrame \now -> do
+    outcome <- tickTransitions (now - last) moving
+    case outcome of
+      Running still -> animate now still
+      Complete -> pure unit
 
 -- | Serialise to JSON for transport over the Worker emit channel.
 encode :: PlaygroundValue -> Json
