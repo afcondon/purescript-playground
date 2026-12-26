@@ -36630,8 +36630,10 @@
   var liveUrls = [];
   var base3 = null;
   var assetBase = () => base3 ??= fetch(new URL("purs/current.json", document.baseURI), { cache: "no-cache" }).then((res) => res.json()).then((current) => new URL(`purs/${current.path}`, document.baseURI));
-  var pack = null;
-  var basePack = () => pack ??= assetBase().then((at) => fetch(new URL("base-js.json", at))).then((res) => res.ok ? res.json() : {}).catch(() => ({}));
+  var packs = {};
+  var packOf = (name17) => packs[name17] ??= assetBase().then((at) => fetch(new URL(`${name17}-js.json`, at))).then((res) => res.ok ? res.json() : {}).catch(() => ({}));
+  var basePack = () => packOf("base");
+  var restPack = () => packOf("rest");
   function send(message2) {
     return new Promise((resolve) => {
       const id3 = nextId++;
@@ -36700,7 +36702,7 @@
   var IMPORT = /from "\.\.\/([^"/]+)\/index\.js"/g;
   var FOREIGN = /from "\.\.\/([^"/]+)\/foreign\.js"/g;
   async function fetchText(mod5, file) {
-    const packed = (await basePack())[mod5];
+    const packed = (await basePack())[mod5] ?? (await restPack())[mod5];
     if (packed) return packed[file === "index.js" ? 0 : 1];
     const res = await fetch(new URL(`output/${mod5}/${file}`, await assetBase()));
     if (!res.ok) throw new Error(`${res.status} for ${file} of the module ${mod5}`);
@@ -36761,6 +36763,7 @@
       }
       linkMs = Math.round(performance.now() - t0);
     }
+    setTimeout(restPack, 0);
     console.debug(`atelier: compiled in ${r.ms} ms ${JSON.stringify(r.timings ?? {})}; ${r.interfaces?.fetched ?? 0} interfaces fetched in ${r.interfaces?.fetchMs ?? 0} ms; linked in ${linkMs} ms (${libraries.size} library modules held); compiler start ${up.ms} ms ${JSON.stringify(up.timings ?? {})}`);
     return outcome(r, js);
   };

@@ -22,11 +22,15 @@ const assetBase = () => base ??= fetch(new URL('purs/current.json', document.bas
 
 // The library modules every session needs, and the starters', in one file:
 // { module: [index.js, foreign.js or null] }. The rest are fetched one by one when imported.
-let pack = null;
-const basePack = () => pack ??= assetBase()
-  .then((at) => fetch(new URL('base-js.json', at)))
+// The rest of the library, packed the same way. Asked for once: in the background after the
+// first compile, or at once by a session that imports from it first.
+const packs = {};
+const packOf = (name) => packs[name] ??= assetBase()
+  .then((at) => fetch(new URL(`${name}-js.json`, at)))
   .then((res) => res.ok ? res.json() : {})
   .catch(() => ({}));
+const basePack = () => packOf('base');
+const restPack = () => packOf('rest');
 
 function send(message) {
   return new Promise((resolve) => {
@@ -98,7 +102,7 @@ const IMPORT = /from "\.\.\/([^"/]+)\/index\.js"/g;
 const FOREIGN = /from "\.\.\/([^"/]+)\/foreign\.js"/g;
 
 async function fetchText(mod, file) {
-  const packed = (await basePack())[mod];
+  const packed = (await basePack())[mod] ?? (await restPack())[mod];
   if (packed) return packed[file === 'index.js' ? 0 : 1];
   const res = await fetch(new URL(`output/${mod}/${file}`, await assetBase()));
   if (!res.ok) throw new Error(`${res.status} for ${file} of the module ${mod}`);
@@ -171,6 +175,7 @@ export const _compile = (user) => (main) => async () => {
     }
     linkMs = Math.round(performance.now() - t0);
   }
+  setTimeout(restPack, 0);
   // One line that says where the time went: the compiler itself (user, main, types), fetching
   // library interfaces it had not seen yet, or fetching library code the session had not run yet.
   console.debug(`atelier: compiled in ${r.ms} ms ${JSON.stringify(r.timings ?? {})}; ` +

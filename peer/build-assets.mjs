@@ -142,7 +142,7 @@ const base = order.filter(m => baseSet.has(m));
 // never cached, says which directory that is.
 const noMap = text => text.replace(/\n\/\/# sourceMappingURL=\S*\s*$/, '\n');  // the maps are not served
 const served = mod => ['externs.cbor', 'index.js', 'foreign.js'].map(f => join(cache, OUT, mod, f)).filter(existsSync);
-const digest = createHash('sha256').update(JSON.stringify([3, setVersion, wantSha, SHIM, base]));
+const digest = createHash('sha256').update(JSON.stringify([4, setVersion, wantSha, SHIM, base]));
 digest.update(readFileSync(join(here, 'compiler-worker.js')));
 for (const mod of order) for (const p of served(mod)) digest.update(readFileSync(p));
 const version = digest.digest('hex').slice(0, 12);
@@ -163,13 +163,21 @@ for (const mod of order) {
   }
 }
 const read = (mod, f) => existsSync(join(target, 'output', mod, f)) ? readFileSync(join(target, 'output', mod, f)) : null;
-const baseExterns = base.map(mod => read(mod, 'externs.cbor'));
-writeFileSync(join(target, 'base-externs.bin'), Buffer.concat(baseExterns));
-writeFileSync(join(target, 'base-js.json'), JSON.stringify(Object.fromEntries(
-  base.map(mod => [mod, [read(mod, 'index.js').toString(), read(mod, 'foreign.js')?.toString() ?? null]]))));
-writeFileSync(join(target, 'index.json'), JSON.stringify({ set: setVersion, compiler: RELEASE, order, imports,
-  base: { modules: base, externs: baseExterns.map(b => b.length) } }));
-say(`base: ${base.length} of ${order.length} modules in two files; version ${version}`);
+// The rest of the library is packed the same way (rest-externs.bin, rest-js.json). The page
+// asks for those once it is usable, in the background, so that by the time someone imports a
+// module from outside the base it is already there. The files, one a module, stay as the
+// fallback.
+const rest = order.filter(m => !baseSet.has(m));
+const packed = {};
+for (const [name, mods] of [['base', base], ['rest', rest]]) {
+  const externs = mods.map(mod => read(mod, 'externs.cbor'));
+  writeFileSync(join(target, `${name}-externs.bin`), Buffer.concat(externs));
+  writeFileSync(join(target, `${name}-js.json`), JSON.stringify(Object.fromEntries(
+    mods.map(mod => [mod, [read(mod, 'index.js').toString(), read(mod, 'foreign.js')?.toString() ?? null]]))));
+  packed[name] = { modules: mods, externs: externs.map(b => b.length) };
+}
+writeFileSync(join(target, 'index.json'), JSON.stringify({ set: setVersion, compiler: RELEASE, order, imports, ...packed }));
+say(`base: ${base.length} of ${order.length} modules, the rest: ${rest.length}, two files each; version ${version}`);
 
 // What a public copy of this directory has to carry: the licences of everything in it.
 const hr = '='.repeat(78);

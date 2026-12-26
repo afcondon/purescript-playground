@@ -46,8 +46,8 @@ worker and `registry.js` is its file (BSD-3-Clause, licence beside this file).
 
 ## What a visit downloads
 
-Measured 2026-12-26, headless Chrome, cold cache, default starter: 30
-requests, 5.4 MB with brotli (the compiler is 2.75 MB of it). Loading either
+Measured 2026-12-26, headless Chrome, cold cache, default starter: 27
+requests, 5.4 MB with brotli to first values and 1.0 MB more in the background (the compiler is 2.75 MB of it). Loading either
 Hylograph starter afterwards asks for nothing more.
 
 - All 703 modules are served, but one file a module and only when a session
@@ -55,6 +55,11 @@ Hylograph starter afterwards asks for nothing more.
 - The 351 modules every session needs, with those the starters import, go in
   two files (`base-externs.bin` for the compiler, `base-js.json` for the page).
   One file each, it was 699 requests for the same bytes.
+- The other 352 modules are packed the same way (`rest-externs.bin`,
+  `rest-js.json`, 1.03 MB with brotli together) and fetched in the background
+  once the compiler is up and the first compile is done, or at once by a
+  session that imports one of them first. Importing a Sankey module after that
+  asked for nothing. The per-module files remain as the fallback.
 - Everything cacheable is under `purs/v/<version>/`, the version a hash of the
   content. `purs/current.json` names it and is fetched afresh each visit.
   `make peer-site` writes a `_headers` file that lets Cloudflare Pages mark the

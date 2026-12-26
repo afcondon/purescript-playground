@@ -101,6 +101,25 @@ function step(req) {
 const importsOf = text =>
   [...text.matchAll(/^\s*import\s+([A-Z][\w]*(?:\.[A-Z][\w]*)*)/gm)].map(m => m[1]);
 
+/** Put a pack of interfaces (build-assets.mjs: base-externs.bin, rest-externs.bin) in the FS. */
+function unpack(buffer, { modules, externs }) {
+  let at = 0;
+  modules.forEach((m, i) => {
+    writeFile(`${OUT}/${m}/externs.cbor`, new Uint8Array(buffer, at, externs[i]));
+    at += externs[i];
+    held.add(m);
+  });
+}
+
+// The interfaces outside the base, in one file. Asked for once: in the background when the
+// compiler is up, or at once by a session that imports one of them first.
+let restIndex = null;
+let rest = null;
+const fetchRest = () => rest ??= fetch(new URL('rest-externs.bin', import.meta.url))
+  .then(res => { if (!res.ok) throw new Error(String(res.status)); return res.arrayBuffer(); })
+  .then(buffer => unpack(buffer, restIndex))
+  .catch(() => {});  // the files, one a module, are still there
+
 /** Fetch and load the interfaces of these library modules and all they import. */
 async function ensure(modules) {
   const todo = new Set();
@@ -112,6 +131,7 @@ async function ensure(modules) {
   for (const m of modules) visit(m);
   if (!todo.size) return { ok: true, fetched: 0 };
   const t0 = performance.now();
+  if ([...todo].some(m => !held.has(m)) && restIndex) await fetchRest();
   await Promise.all([...todo].filter(m => !held.has(m)).map(async m => {
     const res = await fetch(new URL(`output/${m}/externs.cbor`, import.meta.url));
     if (!res.ok) throw new Error(`${res.status} for the interface of ${m}`);
@@ -148,17 +168,14 @@ async function init() {
   wasi.initialize(instance);
   repl = instance.exports;
   repl.hs_init(0, 0);
-  let at = 0;
-  index.base.modules.forEach((m, i) => {
-    writeFile(`${OUT}/${m}/externs.cbor`, new Uint8Array(baseExterns, at, index.base.externs[i]));
-    at += index.base.externs[i];
-    held.add(m);
-  });
+  unpack(baseExterns, index.base);
+  restIndex = index.rest ?? null;
   lap('instantiate');
   // what every synthesised Main imports
   const r = await ensure(['Prelude', 'Effect', 'Effect.Aff', 'Effect.Class', 'Data.Array', 'Data.Either',
     'Data.Maybe', 'Data.Tuple', 'Playground.Runtime']);
   lap('interfaces');
+  if (restIndex) setTimeout(fetchRest, 0);
   return { ok: r.ok, errors: r.ok ? [] : [internal(r.errors ?? r.output)], set: setVersion, modules: order.length, loaded: loaded.size, timings };
 }
 
