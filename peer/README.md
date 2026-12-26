@@ -44,6 +44,23 @@ worker and `registry.js` is its file (BSD-3-Clause, licence beside this file).
   modules in about 94 s, and 5.3 MB with brotli where it was 4.6 MB.
 - The Hylograph starters compile in about 1.4 s (their modules carry data).
 
+## What a visit downloads
+
+Measured 2026-12-26, headless Chrome, cold cache, default starter: 30
+requests, 5.4 MB with brotli (the compiler is 2.75 MB of it). Loading either
+Hylograph starter afterwards asks for nothing more.
+
+- All 703 modules are served, but one file a module and only when a session
+  imports them. They cost a visitor nothing until then.
+- The 351 modules every session needs, with those the starters import, go in
+  two files (`base-externs.bin` for the compiler, `base-js.json` for the page).
+  One file each, it was 699 requests for the same bytes.
+- Everything cacheable is under `purs/v/<version>/`, the version a hash of the
+  content. `purs/current.json` names it and is fetched afresh each visit.
+  `make peer-site` writes a `_headers` file that lets Cloudflare Pages mark the
+  versioned directory immutable.
+- The compiler is 23.6 MiB; Cloudflare Pages takes files up to 25 MiB.
+
 ## Cells that are Hylograph
 
 A cell whose value is a `Hylograph.HATS.Tree`, or a `Playground.Runtime.Live`

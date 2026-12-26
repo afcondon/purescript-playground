@@ -26,7 +26,7 @@ import { fetchPackage, resolve } from './registry.js';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..');
 const cache = join(here, '.cache');
-const target = join(repo, 'frontend/public/purs');
+let target = join(repo, 'frontend/public/purs');
 const runtime = join(repo, 'runtime-workspace');
 
 const RELEASE = 'repl-core-0.15.17-13';
@@ -125,26 +125,51 @@ for (const p of sources) {
     .map(m => m[1]).filter(m => m !== 'Prim' && !m.startsWith('Prim.'));
 }
 
-// what is served
+// The base: the modules every session needs (what a synthesised Main imports, with all they
+// import) and those the starters import. A cold visit would otherwise ask for each of them by
+// itself, about 700 requests; they go in two files instead (base-externs.bin, base-js.json).
+// Everything else stays one file a module and is fetched only by a session that imports it.
+const starterImports = [...readFileSync(join(repo, 'frontend/src/Playground/Frontend/Starter.purs'), 'utf8')
+  .matchAll(/^import\s+([A-Z][\w]*(?:\.[A-Z][\w]*)*)/gm)].map(m => m[1]);
+const baseSet = new Set();
+const visit = m => { if (baseSet.has(m) || !(m in imports)) return; baseSet.add(m); imports[m].forEach(visit); };
+['Prelude', 'Effect', 'Effect.Aff', 'Effect.Class', 'Data.Array', 'Data.Either', 'Data.Maybe', 'Data.Tuple',
+  'Playground.Runtime', ...starterImports].forEach(visit);
+const base = order.filter(m => baseSet.has(m));
+
+// What is served. Everything a visit caches goes in a directory named for its content, so a
+// host can tell browsers to keep it for good (see `make peer-site`); current.json, which is
+// never cached, says which directory that is.
+const noMap = text => text.replace(/\n\/\/# sourceMappingURL=\S*\s*$/, '\n');  // the maps are not served
+const served = mod => ['externs.cbor', 'index.js', 'foreign.js'].map(f => join(cache, OUT, mod, f)).filter(existsSync);
+const digest = createHash('sha256').update(JSON.stringify([3, setVersion, wantSha, SHIM, base]));
+digest.update(readFileSync(join(here, 'compiler-worker.js')));
+for (const mod of order) for (const p of served(mod)) digest.update(readFileSync(p));
+const version = digest.digest('hex').slice(0, 12);
 rmSync(target, { recursive: true, force: true });
+const site = target;
+target = join(site, 'v', version);
 mkdirSync(target, { recursive: true });
+writeFileSync(join(site, 'current.json'), JSON.stringify({ version, path: `v/${version}/` }));
 cpSync(wasmPath, join(target, 'purs-repl-core.wasm'));
 cpSync(join(shimDir, 'dist'), join(target, 'browser_wasi_shim'), { recursive: true, filter: src => !src.endsWith('.tsbuildinfo') && !src.endsWith('.d.ts') });
 cpSync(join(here, 'compiler-worker.js'), join(target, 'compiler-worker.js'));
-let bytes = 0;
 for (const mod of order) {
   mkdirSync(join(target, 'output', mod), { recursive: true });
-  for (const f of ['externs.cbor', 'index.js', 'foreign.js']) {
-    const from = join(cache, OUT, mod, f);
-    if (!existsSync(from)) continue;
-    if (f === 'index.js') {
-      // the source maps are not served: without this, devtools ask for one per module
-      writeFileSync(join(target, 'output', mod, f), readFileSync(from, 'utf8').replace(/\n\/\/# sourceMappingURL=\S*\s*$/, '\n'));
-    } else cpSync(from, join(target, 'output', mod, f));
-    bytes += statSync(from).size;
+  for (const from of served(mod)) {
+    const to = join(target, 'output', mod, from.slice(from.lastIndexOf('/') + 1));
+    if (to.endsWith('index.js')) writeFileSync(to, noMap(readFileSync(from, 'utf8')));
+    else cpSync(from, to);
   }
 }
-writeFileSync(join(target, 'index.json'), JSON.stringify({ set: setVersion, compiler: RELEASE, order, imports }));
+const read = (mod, f) => existsSync(join(target, 'output', mod, f)) ? readFileSync(join(target, 'output', mod, f)) : null;
+const baseExterns = base.map(mod => read(mod, 'externs.cbor'));
+writeFileSync(join(target, 'base-externs.bin'), Buffer.concat(baseExterns));
+writeFileSync(join(target, 'base-js.json'), JSON.stringify(Object.fromEntries(
+  base.map(mod => [mod, [read(mod, 'index.js').toString(), read(mod, 'foreign.js')?.toString() ?? null]]))));
+writeFileSync(join(target, 'index.json'), JSON.stringify({ set: setVersion, compiler: RELEASE, order, imports,
+  base: { modules: base, externs: baseExterns.map(b => b.length) } }));
+say(`base: ${base.length} of ${order.length} modules in two files; version ${version}`);
 
 // What a public copy of this directory has to carry: the licences of everything in it.
 const hr = '='.repeat(78);
@@ -176,12 +201,12 @@ for (const pkg of readdirSync(join(cache, 'pkgs')).sort()) {
 notice.push(`\n${hr}\n3. ${SHIM} (MIT OR Apache-2.0)\n${hr}\n\n` +
   readdirSync(shimDir).filter(f => /^LICEN[CS]E/i.test(f)).map(f => `--- ${f} ---\n` + readFileSync(join(shimDir, f), 'utf8').trimEnd()).join('\n\n') + '\n');
 notice.push(`\n${hr}\n4. ${KERNEL} (BSD-3-Clause)\n${hr}\n\n` + readFileSync(join(here, 'LICENSE.jupyterlite-purescript-kernel'), 'utf8'));
-writeFileSync(join(target, 'THIRD-PARTY-LICENSES.txt'), notice.join(''));
+writeFileSync(join(site, 'THIRD-PARTY-LICENSES.txt'), notice.join(''));
 
 // Precompressed siblings, for servers that hand them out (http-server -g -b, Cloudflare Pages
 // compresses by itself). gzip as well as brotli: browsers ask for brotli only over https.
 let raw = 0, gz = 0, br = 0;
-for (const p of walk(target)) {
+for (const p of walk(site)) {
   const data = readFileSync(p);
   const g = gzipSync(data, { level: 9 });
   const b = brotliCompressSync(data, { params: { [zlib.BROTLI_PARAM_QUALITY]: 9, [zlib.BROTLI_PARAM_SIZE_HINT]: data.length } });
@@ -190,4 +215,4 @@ for (const p of walk(target)) {
   raw += data.length; gz += g.length; br += b.length;
 }
 const mb = n => (n / 1e6).toFixed(1);
-say(`${order.length} modules -> ${relative(repo, target)}: ${mb(raw)} MB, ${mb(gz)} MB gzip, ${mb(br)} MB brotli`);
+say(`${order.length} modules -> ${relative(repo, site)}: ${mb(raw)} MB, ${mb(gz)} MB gzip, ${mb(br)} MB brotli`);

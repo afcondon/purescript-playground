@@ -60,6 +60,8 @@ peer-site: peer
 	cp frontend/public/bundle.js frontend/public/style.css frontend/public/sigil.css dist/peer/
 	rsync -a --exclude '*.gz' --exclude '*.br' frontend/public/purs dist/peer/
 	touch dist/peer/.nojekyll
+	@# Cloudflare Pages: a versioned directory never changes, so browsers may keep it.
+	printf '/purs/v/*\n  Cache-Control: public, max-age=31536000, immutable\n' > dist/peer/_headers
 	@echo "dist/peer: $$(find dist/peer -type f | wc -l | tr -d ' ') files, $$(du -sh dist/peer | cut -f1)"
 
 serve-peer:

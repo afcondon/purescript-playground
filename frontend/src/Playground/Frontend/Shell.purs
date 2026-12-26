@@ -1264,6 +1264,7 @@ renderSettingsPanel state =
           else HH.ul [ HP.class_ (H.ClassName "in-scope-notes") ]
             (map (\n -> HH.li_ [ HH.text n ]) sc.notes)
         ]
+    , if localCompiler then renderAbout else HH.text ""
     ]
   where
   renderList title items =
@@ -1271,6 +1272,26 @@ renderSettingsPanel state =
       [ HH.h4_ [ HH.text title ]
       , HH.ul_ (map (\x -> HH.li_ [ HH.text x ]) items)
       ]
+
+-- | What the page-only peer is made of, and whose work it is.
+renderAbout :: forall m. H.ComponentHTML Action Slots m
+renderAbout =
+  HH.div [ HP.class_ (H.ClassName "settings-section settings-about") ]
+    [ HH.h3_ [ HH.text "About" ]
+    , HH.p_
+        [ HH.text "Nothing here is sent to a server. The compiler is the PureScript compiler itself, built to WebAssembly by "
+        , link "https://github.com/MMesch/jupyterlite-purescript-kernel" "jupyterlite-purescript-kernel"
+        , HH.text ". Pictures are drawn by "
+        , link "https://hylograph.net" "Hylograph"
+        , HH.text ". The libraries a session may import come from the PureScript registry; "
+        , link "purs/THIRD-PARTY-LICENSES.txt" "their licences"
+        , HH.text ". "
+        , link "https://github.com/afcondon/purescript-playground" "Source"
+        , HH.text "."
+        ]
+    ]
+  where
+  link href label = HH.a [ HP.href href, HP.target "_blank", HP.rel "noopener" ] [ HH.text label ]
 
 renderHeader :: forall m. State -> H.ComponentHTML Action Slots m
 renderHeader state =

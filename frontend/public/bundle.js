@@ -3518,9 +3518,9 @@
   function addEventListener(type) {
     return function(listener) {
       return function(useCapture) {
-        return function(target6) {
+        return function(target7) {
           return function() {
-            return target6.addEventListener(type, listener, useCapture);
+            return target7.addEventListener(type, listener, useCapture);
           };
         };
       };
@@ -3529,9 +3529,9 @@
   function removeEventListener(type) {
     return function(listener) {
       return function(useCapture) {
-        return function(target6) {
+        return function(target7) {
           return function() {
-            return target6.removeEventListener(type, listener, useCapture);
+            return target7.removeEventListener(type, listener, useCapture);
           };
         };
       };
@@ -8682,6 +8682,7 @@
   var li_ = /* @__PURE__ */ li([]);
   var main = /* @__PURE__ */ element2("main");
   var p = /* @__PURE__ */ element2("p");
+  var p_ = /* @__PURE__ */ p([]);
   var pre = /* @__PURE__ */ element2("pre");
   var section = /* @__PURE__ */ element2("section");
   var span3 = /* @__PURE__ */ element2("span");
@@ -8689,6 +8690,7 @@
   var ul_ = /* @__PURE__ */ ul([]);
   var div2 = /* @__PURE__ */ element2("div");
   var button = /* @__PURE__ */ element2("button");
+  var a = /* @__PURE__ */ element2("a");
 
   // output/Halogen.HTML.Properties/index.js
   var unwrap2 = /* @__PURE__ */ unwrap();
@@ -8707,6 +8709,8 @@
   };
   var prop1 = /* @__PURE__ */ prop2(isPropBoolean);
   var prop22 = /* @__PURE__ */ prop2(isPropString);
+  var rel4 = /* @__PURE__ */ prop22("rel");
+  var target5 = /* @__PURE__ */ prop22("target");
   var title2 = /* @__PURE__ */ prop22("title");
   var type_17 = function(dictIsProp) {
     return prop2(dictIsProp)("type");
@@ -8714,6 +8718,7 @@
   var value12 = function(dictIsProp) {
     return prop2(dictIsProp)("value");
   };
+  var href4 = /* @__PURE__ */ prop22("href");
   var class_ = /* @__PURE__ */ (function() {
     var $36 = prop22("className");
     return function($37) {
@@ -12208,28 +12213,28 @@
     get children() {
       return null;
     }
-    lineInner(target6, isLine, line, offset) {
+    lineInner(target7, isLine, line, offset) {
       for (let i2 = 0; ; i2++) {
         let string5 = this.text[i2], end = offset + string5.length;
-        if ((isLine ? line : end) >= target6)
+        if ((isLine ? line : end) >= target7)
           return new Line(offset, end, line, string5);
         offset = end + 1;
         line++;
       }
     }
-    decompose(from2, to, target6, open) {
+    decompose(from2, to, target7, open) {
       let text6 = from2 <= 0 && to >= this.length ? this : new _TextLeaf(sliceText(this.text, from2, to), Math.min(to, this.length) - Math.max(0, from2));
       if (open & 1) {
-        let prev = target6.pop();
+        let prev = target7.pop();
         let joined = appendText(text6.text, prev.text.slice(), 0, text6.length);
         if (joined.length <= 32) {
-          target6.push(new _TextLeaf(joined, prev.length + text6.length));
+          target7.push(new _TextLeaf(joined, prev.length + text6.length));
         } else {
           let mid = joined.length >> 1;
-          target6.push(new _TextLeaf(joined.slice(0, mid)), new _TextLeaf(joined.slice(mid)));
+          target7.push(new _TextLeaf(joined.slice(0, mid)), new _TextLeaf(joined.slice(mid)));
         }
       } else {
-        target6.push(text6);
+        target7.push(text6);
       }
     }
     replace(from2, to, text6) {
@@ -12255,27 +12260,27 @@
       }
       return result;
     }
-    flatten(target6) {
+    flatten(target7) {
       for (let line of this.text)
-        target6.push(line);
+        target7.push(line);
     }
     scanIdentical() {
       return 0;
     }
-    static split(text6, target6) {
+    static split(text6, target7) {
       let part = [], len = -1;
       for (let line of text6) {
         part.push(line);
         len += line.length + 1;
         if (part.length == 32) {
-          target6.push(new _TextLeaf(part, len));
+          target7.push(new _TextLeaf(part, len));
           part = [];
           len = -1;
         }
       }
       if (len > -1)
-        target6.push(new _TextLeaf(part, len));
-      return target6;
+        target7.push(new _TextLeaf(part, len));
+      return target7;
     }
   };
   var TextNode = class _TextNode extends Text2 {
@@ -12287,24 +12292,24 @@
       for (let child of children2)
         this.lines += child.lines;
     }
-    lineInner(target6, isLine, line, offset) {
+    lineInner(target7, isLine, line, offset) {
       for (let i2 = 0; ; i2++) {
         let child = this.children[i2], end = offset + child.length, endLine = line + child.lines - 1;
-        if ((isLine ? endLine : end) >= target6)
-          return child.lineInner(target6, isLine, line, offset);
+        if ((isLine ? endLine : end) >= target7)
+          return child.lineInner(target7, isLine, line, offset);
         offset = end + 1;
         line = endLine + 1;
       }
     }
-    decompose(from2, to, target6, open) {
+    decompose(from2, to, target7, open) {
       for (let i2 = 0, pos = 0; pos <= to && i2 < this.children.length; i2++) {
         let child = this.children[i2], end = pos + child.length;
         if (from2 <= end && to >= pos) {
           let childOpen = open & ((pos <= from2 ? 1 : 0) | (end >= to ? 2 : 0));
           if (pos >= from2 && end <= to && !childOpen)
-            target6.push(child);
+            target7.push(child);
           else
-            child.decompose(from2 - pos, to - pos, target6, childOpen);
+            child.decompose(from2 - pos, to - pos, target7, childOpen);
         }
         pos = end + 1;
       }
@@ -12341,9 +12346,9 @@
       }
       return result;
     }
-    flatten(target6) {
+    flatten(target7) {
       for (let child of this.children)
-        child.flatten(target6);
+        child.flatten(target7);
     }
     scanIdentical(other, dir2) {
       if (!(other instanceof _TextNode))
@@ -12415,7 +12420,7 @@
       length9 += line.length + 1;
     return length9;
   }
-  function appendText(text6, target6, from2 = 0, to = 1e9) {
+  function appendText(text6, target7, from2 = 0, to = 1e9) {
     for (let pos = 0, i2 = 0, first = true; i2 < text6.length && pos <= to; i2++) {
       let line = text6[i2], end = pos + line.length;
       if (end >= from2) {
@@ -12424,14 +12429,14 @@
         if (pos < from2)
           line = line.slice(from2 - pos);
         if (first) {
-          target6[target6.length - 1] += line;
+          target7[target7.length - 1] += line;
           first = false;
         } else
-          target6.push(line);
+          target7.push(line);
       }
       pos = end + 1;
     }
-    return target6;
+    return target7;
   }
   function sliceText(text6, from2, to) {
     return appendText(text6, [""], from2, to);
@@ -13770,8 +13775,8 @@
     }
   };
   var Configuration = class _Configuration {
-    constructor(base3, compartments, dynamicSlots, address2, staticValues, facets) {
-      this.base = base3;
+    constructor(base4, compartments, dynamicSlots, address2, staticValues, facets) {
+      this.base = base4;
       this.compartments = compartments;
       this.dynamicSlots = dynamicSlots;
       this.address = address2;
@@ -13788,11 +13793,11 @@
       let addr = this.address[facet.id];
       return addr == null ? facet.default : this.staticValues[addr >> 1];
     }
-    static resolve(base3, compartments, oldState) {
+    static resolve(base4, compartments, oldState) {
       let fields = [];
       let facets = /* @__PURE__ */ Object.create(null);
       let newCompartments = /* @__PURE__ */ new Map();
-      for (let ext of flatten(base3, compartments, newCompartments)) {
+      for (let ext of flatten(base4, compartments, newCompartments)) {
         if (ext instanceof StateField)
           fields.push(ext);
         else
@@ -13835,7 +13840,7 @@
         }
       }
       let dynamic2 = dynamicSlots.map((f) => f(address2));
-      return new _Configuration(base3, newCompartments, dynamic2, address2, staticValues, facets);
+      return new _Configuration(base4, newCompartments, dynamic2, address2, staticValues, facets);
     }
   };
   function flatten(extension, compartments, newCompartments) {
@@ -14285,7 +14290,7 @@
     @internal
     */
     applyTransaction(tr2) {
-      let conf = this.config, { base: base3, compartments } = conf;
+      let conf = this.config, { base: base4, compartments } = conf;
       for (let effect of tr2.effects) {
         if (effect.is(Compartment.reconfigure)) {
           if (conf) {
@@ -14296,15 +14301,15 @@
           compartments.set(effect.value.compartment, effect.value.extension);
         } else if (effect.is(StateEffect.reconfigure)) {
           conf = null;
-          base3 = effect.value;
+          base4 = effect.value;
         } else if (effect.is(StateEffect.appendConfig)) {
           conf = null;
-          base3 = asArray(base3).concat(effect.value);
+          base4 = asArray(base4).concat(effect.value);
         }
       }
       let startValues;
       if (!conf) {
-        conf = Configuration.resolve(base3, compartments, this);
+        conf = Configuration.resolve(base4, compartments, this);
         let intermediateState = new _EditorState(conf, this.doc, this.selection, conf.dynamicSlots.map(() => null), (state3, slot3) => slot3.reconfigure(state3, this), null);
         startValues = intermediateState.values;
       } else {
@@ -15410,16 +15415,16 @@
       function splitSelector(selector) {
         return /^@/.test(selector) ? [selector] : selector.split(/,\s*/);
       }
-      function render4(selectors, spec2, target6, isKeyframes) {
+      function render4(selectors, spec2, target7, isKeyframes) {
         let local2 = [], isAt = /^@(\w+)\b/.exec(selectors[0]), keyframes = isAt && isAt[1] == "keyframes";
-        if (isAt && spec2 == null) return target6.push(selectors[0] + ";");
+        if (isAt && spec2 == null) return target7.push(selectors[0] + ";");
         for (let prop3 in spec2) {
           let value15 = spec2[prop3];
           if (/&/.test(prop3)) {
             render4(
               prop3.split(/,\s*/).map((part) => selectors.map((sel) => part.replace(/&/, sel))).reduce((a2, b2) => a2.concat(b2)),
               value15,
-              target6
+              target7
             );
           } else if (value15 && typeof value15 == "object") {
             if (!isAt) throw new RangeError("The value of a property (" + prop3 + ") should be a primitive value.");
@@ -15429,7 +15434,7 @@
           }
         }
         if (local2.length || keyframes) {
-          target6.push((finish && !isAt && !isKeyframes ? selectors.map(finish) : selectors).join(", ") + " {" + local2.join(" ") + "}");
+          target7.push((finish && !isAt && !isKeyframes ? selectors.map(finish) : selectors).join(", ") + " {" + local2.join(" ") + "}");
         }
       }
       for (let prop3 in spec) render4(splitSelector(prop3), spec[prop3], this.rules);
@@ -15513,9 +15518,9 @@
         for (let i2 = 0; i2 < this.modules.length; i2++)
           text6 += this.modules[i2].getRules() + "\n";
         this.styleTag.textContent = text6;
-        let target6 = root.head || root;
-        if (this.styleTag.parentNode != target6)
-          target6.insertBefore(this.styleTag, target6.firstChild);
+        let target7 = root.head || root;
+        if (this.styleTag.parentNode != target7)
+          target7.insertBefore(this.styleTag, target7.firstChild);
       }
     }
     setNonce(nonce) {
@@ -15660,16 +15665,16 @@
     safari_version: safari ? +(/* @__PURE__ */ /\bVersion\/(\d+(\.\d+)?)/.exec(nav2.userAgent) || [0, 0])[1] : 0,
     tabSize: doc.documentElement.style.tabSize != null ? "tab-size" : "-moz-tab-size"
   };
-  function combineAttrs(source3, target6) {
+  function combineAttrs(source3, target7) {
     for (let name17 in source3) {
-      if (name17 == "class" && target6.class)
-        target6.class += " " + source3.class;
-      else if (name17 == "style" && target6.style)
-        target6.style += ";" + source3.style;
+      if (name17 == "class" && target7.class)
+        target7.class += " " + source3.class;
+      else if (name17 == "style" && target7.style)
+        target7.style += ";" + source3.style;
       else
-        target6[name17] = source3[name17];
+        target7[name17] = source3[name17];
     }
-    return target6;
+    return target7;
   }
   var noAttrs = /* @__PURE__ */ Object.create(null);
   function attrsEq(a2, b2, ignore2) {
@@ -16000,13 +16005,13 @@
   };
   BlockWrapper.prototype.startSide = BlockWrapper.prototype.endSide = -1;
   function getSelection(root) {
-    let target6;
+    let target7;
     if (root.nodeType == 11) {
-      target6 = root.getSelection ? root : root.ownerDocument;
+      target7 = root.getSelection ? root : root.ownerDocument;
     } else {
-      target6 = root;
+      target7 = root;
     }
-    return target6.getSelection();
+    return target7.getSelection();
   }
   function contains3(dom, node) {
     return node ? dom == node || dom.contains(node.nodeType != 1 ? node.parentNode : node) : false;
@@ -17369,8 +17374,8 @@
         }
       }
       scan(this, pos);
-      let target6 = (side < 0 ? before : after) || before || after;
-      return target6 ? { tile: target6, offset: target6 == before ? beforeOff : afterOff } : null;
+      let target7 = (side < 0 ? before : after) || before || after;
+      return target7 ? { tile: target7, offset: target7 == before ? beforeOff : afterOff } : null;
     }
     coordsIn(pos, side) {
       let found = this.resolveInline(pos, side, true);
@@ -18748,23 +18753,23 @@
         this.dynamicDecorationMap[i2++] = false;
       this.blockWrappers = this.view.state.facet(blockWrappers).map((v) => typeof v == "function" ? v(this.view) : v);
     }
-    scrollIntoView(target6) {
+    scrollIntoView(target7) {
       var _a2;
-      if (target6.isSnapshot) {
-        let ref3 = this.view.viewState.lineBlockAt(target6.range.head);
-        this.view.scrollDOM.scrollTop = ref3.top - target6.yMargin;
-        this.view.scrollDOM.scrollLeft = target6.xMargin;
+      if (target7.isSnapshot) {
+        let ref3 = this.view.viewState.lineBlockAt(target7.range.head);
+        this.view.scrollDOM.scrollTop = ref3.top - target7.yMargin;
+        this.view.scrollDOM.scrollLeft = target7.xMargin;
         return;
       }
       for (let handler3 of this.view.state.facet(scrollHandler)) {
         try {
-          if (handler3(this.view, target6.range, target6))
+          if (handler3(this.view, target7.range, target7))
             return true;
         } catch (e) {
           logException(this.view.state, e, "scroll handler");
         }
       }
-      let { range: range3 } = target6;
+      let { range: range3 } = target7;
       let rect = this.coordsAt(range3.head, (_a2 = range3.assoc) !== null && _a2 !== void 0 ? _a2 : range3.empty ? 0 : range3.head > range3.anchor ? -1 : 1), other;
       if (!rect)
         return;
@@ -18783,7 +18788,7 @@
         bottom: rect.bottom + margins.bottom
       };
       let { offsetWidth: offsetWidth2, offsetHeight: offsetHeight2 } = this.view.scrollDOM;
-      scrollRectIntoView(this.view.scrollDOM, targetRect, range3.head < range3.anchor ? -1 : 1, target6.x, target6.y, Math.max(Math.min(target6.xMargin, offsetWidth2), -offsetWidth2), Math.max(Math.min(target6.yMargin, offsetHeight2), -offsetHeight2), this.view.textDirection == Direction.LTR);
+      scrollRectIntoView(this.view.scrollDOM, targetRect, range3.head < range3.anchor ? -1 : 1, target7.x, target7.y, Math.max(Math.min(target7.xMargin, offsetWidth2), -offsetWidth2), Math.max(Math.min(target7.yMargin, offsetHeight2), -offsetHeight2), this.view.textDirection == Direction.LTR);
       if (window.visualViewport && window.innerHeight - window.visualViewport.height > 1 && (rect.top > window.pageYOffset + window.visualViewport.offsetTop + window.visualViewport.height || rect.bottom < window.pageYOffset + window.visualViewport.offsetTop)) {
         let line = this.view.docView.lineAt(range3.head, 1);
         if (line)
@@ -19688,11 +19693,11 @@
     }
     return result;
   }
-  function selectionFromPoints(points, base3) {
+  function selectionFromPoints(points, base4) {
     if (points.length == 0)
       return null;
     let anchor = points[0].pos, head5 = points.length == 2 ? points[1].pos : anchor;
-    return anchor > -1 && head5 > -1 ? EditorSelection.single(anchor + base3, head5 + base3) : null;
+    return anchor > -1 && head5 > -1 ? EditorSelection.single(anchor + base4, head5 + base4) : null;
   }
   function sameSelPos(selection, range3) {
     return range3.head == selection.main.head && range3.anchor == selection.main.anchor;
@@ -20029,13 +20034,13 @@
     let parent2 = view.dom.parentNode;
     if (!parent2)
       return;
-    let target6 = parent2.appendChild(document.createElement("textarea"));
-    target6.style.cssText = "position: fixed; left: -10000px; top: 10px";
-    target6.focus();
+    let target7 = parent2.appendChild(document.createElement("textarea"));
+    target7.style.cssText = "position: fixed; left: -10000px; top: 10px";
+    target7.focus();
     setTimeout(() => {
       view.focus();
-      target6.remove();
-      doPaste(view, target6.value);
+      target7.remove();
+      doPaste(view, target7.value);
     }, 50);
   }
   function textFilter(state3, facet, text6) {
@@ -20286,14 +20291,14 @@
     let parent2 = view.dom.parentNode;
     if (!parent2)
       return;
-    let target6 = parent2.appendChild(document.createElement("textarea"));
-    target6.style.cssText = "position: fixed; left: -10000px; top: 10px";
-    target6.value = text6;
-    target6.focus();
-    target6.selectionEnd = text6.length;
-    target6.selectionStart = 0;
+    let target7 = parent2.appendChild(document.createElement("textarea"));
+    target7.style.cssText = "position: fixed; left: -10000px; top: 10px";
+    target7.value = text6;
+    target7.focus();
+    target7.selectionEnd = text6.length;
+    target7.selectionStart = 0;
     setTimeout(() => {
-      target6.remove();
+      target7.remove();
       view.focus();
     }, 50);
   }
@@ -20927,14 +20932,14 @@
     lineAt(value15, type, oracle, top4, offset) {
       let rightTop = top4 + this.left.height, rightOffset = offset + this.left.length + this.break;
       let left = type == QueryType.ByHeight ? value15 < rightTop : value15 < rightOffset;
-      let base3 = left ? this.left.lineAt(value15, type, oracle, top4, offset) : this.right.lineAt(value15, type, oracle, rightTop, rightOffset);
-      if (this.break || (left ? base3.to < rightOffset : base3.from > rightOffset))
-        return base3;
+      let base4 = left ? this.left.lineAt(value15, type, oracle, top4, offset) : this.right.lineAt(value15, type, oracle, rightTop, rightOffset);
+      if (this.break || (left ? base4.to < rightOffset : base4.from > rightOffset))
+        return base4;
       let subQuery = type == QueryType.ByPosNoHeight ? QueryType.ByPosNoHeight : QueryType.ByPos;
       if (left)
-        return base3.join(this.right.lineAt(rightOffset, subQuery, oracle, rightTop, rightOffset));
+        return base4.join(this.right.lineAt(rightOffset, subQuery, oracle, rightTop, rightOffset));
       else
-        return this.left.lineAt(rightOffset, subQuery, oracle, top4, offset).join(base3);
+        return this.left.lineAt(rightOffset, subQuery, oracle, top4, offset).join(base4);
     }
     forEachLine(from2, to, oracle, top4, offset, f) {
       let rightTop = top4 + this.left.height, rightOffset = offset + this.left.length + this.break;
@@ -21565,13 +21570,13 @@
         let structure = lineStructure(line.from, line.to, this.stateDeco);
         if (structure.total < doubleMargin)
           return;
-        let target6 = this.scrollTarget ? this.scrollTarget.range.head : null;
+        let target7 = this.scrollTarget ? this.scrollTarget.range.head : null;
         let viewFrom, viewTo;
         if (wrapping) {
           let marginHeight = margin / this.heightOracle.lineLength * this.heightOracle.lineHeight;
           let top4, bot;
-          if (target6 != null) {
-            let targetFrac = findFraction(structure, target6);
+          if (target7 != null) {
+            let targetFrac = findFraction(structure, target7);
             let spaceFrac = ((this.visibleBottom - this.visibleTop) / 2 + marginHeight) / line.height;
             top4 = targetFrac - spaceFrac;
             bot = targetFrac + spaceFrac;
@@ -21592,8 +21597,8 @@
             }
           let pxLeft = this.pixelViewport.left + horizOffset, pxRight = this.pixelViewport.right + horizOffset;
           let left, right;
-          if (target6 != null) {
-            let targetFrac = findFraction(structure, target6);
+          if (target7 != null) {
+            let targetFrac = findFraction(structure, target7);
             let spaceFrac = ((pxRight - pxLeft) / 2 + marginWidth) / totalWidth;
             left = targetFrac - spaceFrac;
             right = targetFrac + spaceFrac;
@@ -21666,8 +21671,8 @@
       return height8 >= this.viewportLines[0].top && height8 <= this.viewportLines[this.viewportLines.length - 1].bottom && this.viewportLines.find((l) => l.top <= height8 && l.bottom >= height8) || scaleBlock(this.heightMap.lineAt(this.scaler.fromDOM(height8), QueryType.ByHeight, this.heightOracle, 0, 0), this.scaler);
     }
     getScrollOffset() {
-      let base3 = this.scrollParent == this.view.scrollDOM ? this.scrollParent.scrollTop : (this.scrollParent ? this.scrollParent.getBoundingClientRect().top : 0) - this.view.contentDOM.getBoundingClientRect().top;
-      return base3 * this.scaleY;
+      let base4 = this.scrollParent == this.view.scrollDOM ? this.scrollParent.scrollTop : (this.scrollParent ? this.scrollParent.getBoundingClientRect().top : 0) - this.view.contentDOM.getBoundingClientRect().top;
+      return base4 * this.scaleY;
     }
     scrollAnchorAt(scrollOffset) {
       let block = this.lineBlockAtHeight(scrollOffset + 8);
@@ -21759,7 +21764,7 @@
   }
   var BigScaler = class _BigScaler {
     constructor(oracle, heightMap, viewports) {
-      let vpHeight = 0, base3 = 0, domBase = 0;
+      let vpHeight = 0, base4 = 0, domBase = 0;
       this.viewports = viewports.map(({ from: from2, to }) => {
         let top4 = heightMap.lineAt(from2, QueryType.ByPos, oracle, 0, 0).top;
         let bottom3 = heightMap.lineAt(to, QueryType.ByPos, oracle, 0, 0).bottom;
@@ -21768,30 +21773,30 @@
       });
       this.scale = (7e6 - vpHeight) / (heightMap.height - vpHeight);
       for (let obj of this.viewports) {
-        obj.domTop = domBase + (obj.top - base3) * this.scale;
+        obj.domTop = domBase + (obj.top - base4) * this.scale;
         domBase = obj.domBottom = obj.domTop + (obj.bottom - obj.top);
-        base3 = obj.bottom;
+        base4 = obj.bottom;
       }
     }
     toDOM(n) {
-      for (let i2 = 0, base3 = 0, domBase = 0; ; i2++) {
+      for (let i2 = 0, base4 = 0, domBase = 0; ; i2++) {
         let vp = i2 < this.viewports.length ? this.viewports[i2] : null;
         if (!vp || n < vp.top)
-          return domBase + (n - base3) * this.scale;
+          return domBase + (n - base4) * this.scale;
         if (n <= vp.bottom)
           return vp.domTop + (n - vp.top);
-        base3 = vp.bottom;
+        base4 = vp.bottom;
         domBase = vp.domBottom;
       }
     }
     fromDOM(n) {
-      for (let i2 = 0, base3 = 0, domBase = 0; ; i2++) {
+      for (let i2 = 0, base4 = 0, domBase = 0; ; i2++) {
         let vp = i2 < this.viewports.length ? this.viewports[i2] : null;
         if (!vp || n < vp.domTop)
-          return base3 + (n - domBase) / this.scale;
+          return base4 + (n - domBase) / this.scale;
         if (n <= vp.domBottom)
           return vp.top + (n - vp.domTop);
-        base3 = vp.bottom;
+        base4 = vp.bottom;
         domBase = vp.domBottom;
       }
     }
@@ -23745,13 +23750,13 @@
       return result;
     }
   };
-  function attrsFromFacet(view, facet, base3) {
+  function attrsFromFacet(view, facet, base4) {
     for (let sources = view.state.facet(facet), i2 = sources.length - 1; i2 >= 0; i2--) {
       let source3 = sources[i2], value15 = typeof source3 == "function" ? source3(view) : source3;
       if (value15)
-        combineAttrs(value15, base3);
+        combineAttrs(value15, base4);
     }
-    return base3;
+    return base4;
   }
   var currentPlatform = browser.mac ? "mac" : browser.windows ? "win" : browser.linux ? "linux" : "key";
   function normalizeKeyName(name17, platform2) {
@@ -23986,8 +23991,8 @@
         let pos = view.coordsAtPos(range3.head, range3.assoc || 1);
         if (!pos)
           return [];
-        let base3 = getBase(view);
-        return [new _RectangleMarker(className2, pos.left - base3.left, pos.top - base3.top, null, pos.bottom - pos.top)];
+        let base4 = getBase(view);
+        return [new _RectangleMarker(className2, pos.left - base4.left, pos.top - base4.top, null, pos.bottom - pos.top)];
       } else {
         return rectanglesForRange(view, className2, range3);
       }
@@ -24015,7 +24020,7 @@
       return [];
     let from2 = Math.max(range3.from, view.viewport.from), to = Math.min(range3.to, view.viewport.to);
     let ltr = view.textDirection == Direction.LTR;
-    let content4 = view.contentDOM, contentRect = content4.getBoundingClientRect(), base3 = getBase(view);
+    let content4 = view.contentDOM, contentRect = content4.getBoundingClientRect(), base4 = getBase(view);
     let lineElt = content4.querySelector(".cm-line"), lineStyle = lineElt && window.getComputedStyle(lineElt);
     let leftSide = contentRect.left + (lineStyle ? parseInt(lineStyle.paddingLeft) + Math.min(0, parseInt(lineStyle.textIndent)) : 0);
     let rightSide = contentRect.right - (lineStyle ? parseInt(lineStyle.paddingRight) : 0);
@@ -24039,7 +24044,7 @@
       return pieces(top4).concat(between).concat(pieces(bottom3));
     }
     function piece(left, top4, right, bottom3) {
-      return new RectangleMarker(className2, left - base3.left, top4 - base3.top, Math.max(0, right - left), bottom3 - top4);
+      return new RectangleMarker(className2, left - base4.left, top4 - base4.top, Math.max(0, right - left), bottom3 - top4);
     }
     function pieces({ top: top4, bottom: bottom3, horizontal }) {
       let pieces2 = [];
@@ -25178,11 +25183,11 @@
       this.dom.className = "cm-gutter" + (this.config.class ? " " + this.config.class : "");
       for (let prop3 in config.domEventHandlers) {
         this.dom.addEventListener(prop3, (event) => {
-          let target6 = event.target, y;
-          if (target6 != this.dom && this.dom.contains(target6)) {
-            while (target6.parentNode != this.dom)
-              target6 = target6.parentNode;
-            let rect = target6.getBoundingClientRect();
+          let target7 = event.target, y;
+          if (target7 != this.dom && this.dom.contains(target7)) {
+            while (target7.parentNode != this.dom)
+              target7 = target7.parentNode;
+            let rect = target7.getBoundingClientRect();
             y = (rect.top + rect.bottom) / 2;
           } else {
             y = event.clientY;
@@ -26714,14 +26719,14 @@
         return makeTree(type, children3, positions2, length10, lookAhead3, contextHash2);
       };
     }
-    function makeRepeatLeaf(children3, positions2, base3, i2, from2, to, type, lookAhead3, contextHash2) {
+    function makeRepeatLeaf(children3, positions2, base4, i2, from2, to, type, lookAhead3, contextHash2) {
       let localChildren = [], localPositions = [];
       while (children3.length > i2) {
         localChildren.push(children3.pop());
-        localPositions.push(positions2.pop() + base3 - from2);
+        localPositions.push(positions2.pop() + base4 - from2);
       }
       children3.push(makeTree(nodeSet2.types[type], localChildren, localPositions, to - from2, lookAhead3 - to, contextHash2));
-      positions2.push(from2 - base3);
+      positions2.push(from2 - base4);
     }
     function makeTree(type, children3, positions2, length10, lookAhead3, contextHash2, props) {
       if (contextHash2) {
@@ -26991,10 +26996,10 @@
     /**
     @internal
     */
-    constructor(name17, set, base3, modified) {
+    constructor(name17, set, base4, modified) {
       this.name = name17;
       this.set = set;
-      this.base = base3;
+      this.base = base4;
       this.modified = modified;
       this.id = nextTagID++;
     }
@@ -27046,17 +27051,17 @@
       this.instances = [];
       this.id = nextModifierID++;
     }
-    static get(base3, mods) {
+    static get(base4, mods) {
       if (!mods.length)
-        return base3;
-      let exists = mods[0].instances.find((t2) => t2.base == base3 && sameArray2(mods, t2.modified));
+        return base4;
+      let exists = mods[0].instances.find((t2) => t2.base == base4 && sameArray2(mods, t2.modified));
       if (exists)
         return exists;
-      let set = [], tag = new Tag(base3.name, set, base3, mods);
+      let set = [], tag = new Tag(base4.name, set, base4, mods);
       for (let m of mods)
         m.instances.push(tag);
       let configs = powerSet(mods);
-      for (let parent2 of base3.set)
+      for (let parent2 of base4.set)
         if (!parent2.modified.length)
           for (let config of configs)
             set.push(_Modifier.get(parent2, config));
@@ -27740,16 +27745,16 @@
           let top4 = topNodeAt(state3, pos, side), data2 = top4.type.prop(languageDataProp);
           if (!data2)
             return [];
-          let base3 = state3.facet(data2), sub3 = top4.type.prop(sublanguageProp);
+          let base4 = state3.facet(data2), sub3 = top4.type.prop(sublanguageProp);
           if (sub3) {
             let innerNode = top4.resolve(pos - top4.from, side);
             for (let sublang of sub3)
               if (sublang.test(innerNode, state3)) {
                 let data3 = state3.facet(sublang.facet);
-                return sublang.type == "replace" ? data3 : data3.concat(base3);
+                return sublang.type == "replace" ? data3 : data3.concat(base4);
               }
           }
-          return base3;
+          return base4;
         })
       ].concat(extraExtensions);
     }
@@ -28365,9 +28370,9 @@
     return 0;
   }
   var TreeIndentContext = class _TreeIndentContext extends IndentContext {
-    constructor(base3, pos, context) {
-      super(base3.state, base3.options);
-      this.base = base3;
+    constructor(base4, pos, context) {
+      super(base4.state, base4.options);
+      this.base = base4;
       this.pos = pos;
       this.context = context;
     }
@@ -28381,8 +28386,8 @@
     /**
     @internal
     */
-    static create(base3, pos, context) {
-      return new _TreeIndentContext(base3, pos, context);
+    static create(base4, pos, context) {
+      return new _TreeIndentContext(base4, pos, context);
     }
     /**
     Get the text directly after `this.pos`, either the entire line
@@ -29368,9 +29373,9 @@
   };
 
   // node_modules/@codemirror/commands/dist/index.js
-  var toggleComment = (target6) => {
-    let { state: state3 } = target6, line = state3.doc.lineAt(state3.selection.main.from), config = getConfig(target6.state, line.from);
-    return config.line ? toggleLineComment(target6) : config.block ? toggleBlockCommentByLine(target6) : false;
+  var toggleComment = (target7) => {
+    let { state: state3 } = target7, line = state3.doc.lineAt(state3.selection.main.from), config = getConfig(target7.state, line.from);
+    return config.line ? toggleLineComment(target7) : config.block ? toggleBlockCommentByLine(target7) : false;
   };
   function command2(f, option2) {
     return ({ state: state3, dispatch }) => {
@@ -29932,14 +29937,14 @@
     return true;
   }
   var cursorMatchingBracket = ({ state: state3, dispatch }) => toMatchingBracket(state3, dispatch, false);
-  function extendSel(target6, how) {
-    let selection = updateSel(target6.state.selection, (range3) => {
+  function extendSel(target7, how) {
+    let selection = updateSel(target7.state.selection, (range3) => {
       let head5 = how(range3);
       return EditorSelection.range(range3.anchor, head5.head, head5.goalColumn, head5.bidiLevel || void 0, head5.assoc);
     });
-    if (selection.eq(target6.state.selection))
+    if (selection.eq(target7.state.selection))
       return false;
-    target6.dispatch(setSel(target6.state, selection));
+    target7.dispatch(setSel(target7.state, selection));
     return true;
   }
   function selectByChar(view, forward2) {
@@ -30051,49 +30056,49 @@
     dispatch(setSel(state3, selection));
     return true;
   };
-  function deleteBy2(target6, by) {
-    if (target6.state.readOnly)
+  function deleteBy2(target7, by) {
+    if (target7.state.readOnly)
       return false;
-    let event = "delete.selection", { state: state3 } = target6;
+    let event = "delete.selection", { state: state3 } = target7;
     let changes = state3.changeByRange((range3) => {
       let { from: from2, to } = range3;
       if (from2 == to) {
         let towards2 = by(range3);
         if (towards2 < from2) {
           event = "delete.backward";
-          towards2 = skipAtomic(target6, towards2, false);
+          towards2 = skipAtomic(target7, towards2, false);
         } else if (towards2 > from2) {
           event = "delete.forward";
-          towards2 = skipAtomic(target6, towards2, true);
+          towards2 = skipAtomic(target7, towards2, true);
         }
         from2 = Math.min(from2, towards2);
         to = Math.max(to, towards2);
       } else {
-        from2 = skipAtomic(target6, from2, false);
-        to = skipAtomic(target6, to, true);
+        from2 = skipAtomic(target7, from2, false);
+        to = skipAtomic(target7, to, true);
       }
       return from2 == to ? { range: range3 } : { changes: { from: from2, to }, range: EditorSelection.cursor(from2, from2 < range3.head ? -1 : 1) };
     });
     if (changes.changes.empty)
       return false;
-    target6.dispatch(state3.update(changes, {
+    target7.dispatch(state3.update(changes, {
       scrollIntoView: true,
       userEvent: event,
       effects: event == "delete.selection" ? EditorView.announce.of(state3.phrase("Selection deleted")) : void 0
     }));
     return true;
   }
-  function skipAtomic(target6, pos, forward2) {
-    if (target6 instanceof EditorView)
-      for (let ranges of target6.state.facet(EditorView.atomicRanges).map((f) => f(target6)))
+  function skipAtomic(target7, pos, forward2) {
+    if (target7 instanceof EditorView)
+      for (let ranges of target7.state.facet(EditorView.atomicRanges).map((f) => f(target7)))
         ranges.between(pos, pos, (from2, to) => {
           if (from2 < pos && to > pos)
             pos = forward2 ? to : from2;
         });
     return pos;
   }
-  var deleteByChar = (target6, forward2, byIndentUnit) => deleteBy2(target6, (range3) => {
-    let pos = range3.from, { state: state3 } = target6, line = state3.doc.lineAt(pos), before, targetPos;
+  var deleteByChar = (target7, forward2, byIndentUnit) => deleteBy2(target7, (range3) => {
+    let pos = range3.from, { state: state3 } = target7, line = state3.doc.lineAt(pos), before, targetPos;
     if (byIndentUnit && !forward2 && pos > line.from && pos < line.from + 200 && !/[^ \t]/.test(before = line.text.slice(0, pos - line.from))) {
       if (before[before.length - 1] == "	")
         return pos - 1;
@@ -30112,8 +30117,8 @@
   });
   var deleteCharBackward = (view) => deleteByChar(view, false, true);
   var deleteCharForward = (view) => deleteByChar(view, true, false);
-  var deleteByGroup = (target6, forward2) => deleteBy2(target6, (range3) => {
-    let pos = range3.head, { state: state3 } = target6, line = state3.doc.lineAt(pos);
+  var deleteByGroup = (target7, forward2) => deleteBy2(target7, (range3) => {
+    let pos = range3.head, { state: state3 } = target7, line = state3.doc.lineAt(pos);
     let categorize = state3.charCategorizer(pos);
     for (let cat = null; ; ) {
       if (pos == (forward2 ? line.to : line.from)) {
@@ -30132,8 +30137,8 @@
     }
     return pos;
   });
-  var deleteGroupBackward = (target6) => deleteByGroup(target6, false);
-  var deleteGroupForward = (target6) => deleteByGroup(target6, true);
+  var deleteGroupBackward = (target7) => deleteByGroup(target7, false);
+  var deleteGroupForward = (target7) => deleteByGroup(target7, true);
   var deleteToLineEnd = (view) => deleteBy2(view, (range3) => {
     let lineEnd = view.lineBlockAt(range3.head).to;
     return range3.head < lineEnd ? lineEnd : Math.min(view.state.doc.length, range3.head + 1);
@@ -36623,7 +36628,10 @@
   var pending = /* @__PURE__ */ new Map();
   var ready = null;
   var liveUrls = [];
-  var assetBase = () => new URL("purs/", document.baseURI);
+  var base3 = null;
+  var assetBase = () => base3 ??= fetch(new URL("purs/current.json", document.baseURI), { cache: "no-cache" }).then((res) => res.json()).then((current) => new URL(`purs/${current.path}`, document.baseURI));
+  var pack = null;
+  var basePack = () => pack ??= assetBase().then((at) => fetch(new URL("base-js.json", at))).then((res) => res.ok ? res.json() : {}).catch(() => ({}));
   function send(message2) {
     return new Promise((resolve) => {
       const id3 = nextId++;
@@ -36633,7 +36641,18 @@
   }
   function start2() {
     if (ready) return ready;
-    worker = new Worker(new URL("compiler-worker.js", assetBase()), { type: "module" });
+    basePack();
+    ready = assetBase().then(begin, (e) => ({ ok: false, errors: [{
+      code: "Compiler",
+      filename: null,
+      position: null,
+      message: `purs/current.json could not be read: ${e?.message ?? e}`
+    }] }));
+    watchBoot();
+    return ready;
+  }
+  function begin(at) {
+    worker = new Worker(new URL("compiler-worker.js", at), { type: "module" });
     worker.addEventListener("message", ({ data }) => {
       const resolve = pending.get(data.id);
       pending.delete(data.id);
@@ -36650,7 +36669,9 @@
       pending.clear();
       ready = null;
     });
-    ready = send({ type: "init" });
+    return send({ type: "init" });
+  }
+  function watchBoot() {
     const boot = document.getElementById("atelier-boot");
     ready.then((up) => {
       if (!boot) return;
@@ -36662,7 +36683,6 @@
       const text6 = document.getElementById("atelier-boot-text") ?? boot;
       text6.textContent = "The compiler did not start: " + (up.errors?.[0]?.message ?? "see the console");
     });
-    return ready;
   }
   var outcome = (r, js) => ({
     js,
@@ -36680,7 +36700,9 @@
   var IMPORT = /from "\.\.\/([^"/]+)\/index\.js"/g;
   var FOREIGN = /from "\.\.\/([^"/]+)\/foreign\.js"/g;
   async function fetchText(mod5, file) {
-    const res = await fetch(new URL(`output/${mod5}/${file}`, assetBase()));
+    const packed = (await basePack())[mod5];
+    if (packed) return packed[file === "index.js" ? 0 : 1];
+    const res = await fetch(new URL(`output/${mod5}/${file}`, await assetBase()));
     if (!res.ok) throw new Error(`${res.status} for ${file} of the module ${mod5}`);
     return res.text();
   }
@@ -39606,12 +39628,12 @@
   var initialize6 = function(config) {
     return function(nodes) {
       var pulled = function(node) {
-        var target6 = config.target(node);
+        var target7 = config.target(node);
         return {
           node,
-          target: target6,
+          target: target7,
           strength: (function() {
-            var $8 = isNaNImpl(target6);
+            var $8 = isNaNImpl(target7);
             if ($8) {
               return 0;
             }
@@ -40606,12 +40628,12 @@
   var initialize9 = function(config) {
     return function(nodes) {
       var pulled = function(node) {
-        var target6 = config.target(node);
+        var target7 = config.target(node);
         var strength = config.strength(node);
         return {
           node,
-          x: target6.x,
-          y: target6.y,
+          x: target7.x,
+          y: target7.y,
           strength: (function() {
             var $7 = isNaNImpl(strength);
             if ($7) {
@@ -41288,13 +41310,13 @@
       };
       var ended2 = function(v) {
         return bind19(find5(v.value1.source))(function(source3) {
-          return bind19(find5(v.value1.target))(function(target6) {
+          return bind19(find5(v.value1.target))(function(target7) {
             return pure25({
               source: v.value1.source,
               target: v.value1.target,
               ends: {
                 source: source3,
-                target: target6,
+                target: target7,
                 index: v.value0
               }
             });
@@ -42338,10 +42360,10 @@
               const node = nodes[i2];
               const key = String(node.id);
               const start4 = startPositions[key];
-              const target6 = targetPositions[key];
-              if (start4 && target6) {
-                node.x = start4.x + (target6.x - start4.x) * progress2;
-                node.y = start4.y + (target6.y - start4.y) * progress2;
+              const target7 = targetPositions[key];
+              if (start4 && target7) {
+                node.x = start4.x + (target7.x - start4.x) * progress2;
+                node.y = start4.y + (target7.y - start4.y) * progress2;
               }
             }
           };
@@ -42569,11 +42591,11 @@
   function addCenter_(sim, x, y, strength) {
     return sim.add_center(x, y, strength);
   }
-  function addForceX_(sim, target6, strength) {
-    return sim.add_force_x(target6, strength);
+  function addForceX_(sim, target7, strength) {
+    return sim.add_force_x(target7, strength);
   }
-  function addForceY_(sim, target6, strength) {
-    return sim.add_force_y(target6, strength);
+  function addForceY_(sim, target7, strength) {
+    return sim.add_force_y(target7, strength);
   }
   function addCollide_(sim, radius, strength, iterations) {
     return sim.add_collide(radius, strength, iterations);
@@ -43006,11 +43028,11 @@
     };
   };
   var interpolatePositions = function(start4) {
-    return function(target6) {
+    return function(target7) {
       return function(progress2) {
         return function(sim) {
           return function __do5() {
-            interpolatePositionsInPlace_(start4)(target6)(progress2)(sim.nodesRef)();
+            interpolatePositionsInPlace_(start4)(target7)(progress2)(sim.nodesRef)();
             var nodes = read(sim.nodesRef)();
             return syncNodesToWasm(sim.wasmSim)(nodes)();
           };
@@ -43026,9 +43048,9 @@
   var getNodes2 = function(sim) {
     return read(sim.nodesRef);
   };
-  var flatTargets = function(target6) {
+  var flatTargets = function(target7) {
     return concatMap(function(node) {
-      var v = target6(node);
+      var v = target7(node);
       if (v instanceof Just) {
         return [v.value0.x, v.value0.y];
       }
@@ -45768,10 +45790,10 @@
         return v1.value0;
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1618, column 16 - line 1620, column 24): " + [v1.constructor.name]);
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1639, column 16 - line 1641, column 24): " + [v1.constructor.name]);
     }
     ;
-    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1616, column 23 - line 1620, column 24): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1637, column 23 - line 1641, column 24): " + [v.constructor.name]);
   };
   var stateIdleMsFor = function(state3) {
     if (state3.conch.holder instanceof Nothing) {
@@ -45816,6 +45838,38 @@
       };
     };
   };
+  var renderRuntimeError = function(v) {
+    if (v instanceof Nothing) {
+      return [];
+    }
+    ;
+    if (v instanceof Just) {
+      return [pre([class_("runtime-error")])([text5("runtime: " + v.value0)])];
+    }
+    ;
+    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1687, column 22 - line 1692, column 6): " + [v.constructor.name]);
+  };
+  var renderConchBanner = function(state3) {
+    if (state3.conchBanner instanceof Nothing) {
+      return text5("");
+    }
+    ;
+    if (state3.conchBanner instanceof Just) {
+      return div2([class_("conch-banner")])([text5(state3.conchBanner.value0), button([class_("conch-banner-dismiss"), onClick(function(v) {
+        return DismissConchBanner.value;
+      })])([text5("\xD7")])]);
+    }
+    ;
+    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1206, column 27 - line 1216, column 8): " + [state3.conchBanner.constructor.name]);
+  };
+  var renderAbout = /* @__PURE__ */ (function() {
+    var link5 = function(href5) {
+      return function(label5) {
+        return a([href4(href5), target5("_blank"), rel4("noopener")])([text5(label5)]);
+      };
+    };
+    return div2([class_("settings-section settings-about")])([h3_([text5("About")]), p_([text5("Nothing here is sent to a server. The compiler is the PureScript compiler itself, built to WebAssembly by "), link5("https://github.com/MMesch/jupyterlite-purescript-kernel")("jupyterlite-purescript-kernel"), text5(". Pictures are drawn by "), link5("https://hylograph.net")("Hylograph"), text5(". The libraries a session may import come from the PureScript registry; "), link5("purs/THIRD-PARTY-LICENSES.txt")("their licences"), text5(". "), link5("https://github.com/afcondon/purescript-playground")("Source"), text5(".")])]);
+  })();
   var renderSettingsPanel = function(state3) {
     var renderList = function(title4) {
       return function(items2) {
@@ -45838,39 +45892,21 @@
       ;
       return div2([class_("settings-section")])([h3_([text5("Runtime")]), div2([class_("runtime-toggle")])([runtimeButton(state3)("browser")("Browser"), runtimeButton(state3)("node")("Node"), runtimeButton(state3)("purerl")("Purerl")])]);
     })(), div2([class_("settings-section")])([h3_([text5("In scope \u2014 "), span3([class_("runtime-label")])([text5(sc.runtimeLabel)])]), div2([class_("in-scope-grid")])([renderList("Auto-imported (cells see these)")(sc.autoImports), renderList("Highlighted packages")(sc.highlightedPackages)]), (function() {
-      var $346 = $$null3(sc.notes);
-      if ($346) {
+      var $350 = $$null3(sc.notes);
+      if ($350) {
         return text5("");
       }
       ;
       return ul([class_("in-scope-notes")])(map56(function(n) {
         return li_([text5(n)]);
       })(sc.notes));
-    })()])]);
-  };
-  var renderRuntimeError = function(v) {
-    if (v instanceof Nothing) {
-      return [];
-    }
-    ;
-    if (v instanceof Just) {
-      return [pre([class_("runtime-error")])([text5("runtime: " + v.value0)])];
-    }
-    ;
-    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1666, column 22 - line 1671, column 6): " + [v.constructor.name]);
-  };
-  var renderConchBanner = function(state3) {
-    if (state3.conchBanner instanceof Nothing) {
+    })()]), (function() {
+      if (localCompiler) {
+        return renderAbout;
+      }
+      ;
       return text5("");
-    }
-    ;
-    if (state3.conchBanner instanceof Just) {
-      return div2([class_("conch-banner")])([text5(state3.conchBanner.value0), button([class_("conch-banner-dismiss"), onClick(function(v) {
-        return DismissConchBanner.value;
-      })])([text5("\xD7")])]);
-    }
-    ;
-    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1206, column 27 - line 1216, column 8): " + [state3.conchBanner.constructor.name]);
+    })()]);
   };
   var remoteDiffers = function(s) {
     return function(r) {
@@ -45983,17 +46019,17 @@
       })))(function(ws) {
         return bind26(subscribe2(v.emitter))(function(sub1) {
           return modify_4(function(v1) {
-            var $365 = {};
-            for (var $366 in v1) {
-              if ({}.hasOwnProperty.call(v1, $366)) {
-                $365[$366] = v1[$366];
+            var $366 = {};
+            for (var $367 in v1) {
+              if ({}.hasOwnProperty.call(v1, $367)) {
+                $366[$367] = v1[$367];
               }
               ;
             }
             ;
-            $365.ws = new Just(ws);
-            $365.wsSub = new Just(sub1);
-            return $365;
+            $366.ws = new Just(ws);
+            $366.wsSub = new Just(sub1);
+            return $366;
           });
         });
       });
@@ -46095,7 +46131,7 @@
               return "";
             }
             ;
-            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1574, column 13 - line 1576, column 22): " + [v.constructor.name]);
+            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1595, column 13 - line 1597, column 22): " + [v.constructor.name]);
           })();
           return label4([class_("cell-form-field")])([span3([class_("cell-form-label")])([text5(spec.name)]), inputForKind1(c)(spec)(raw)]);
         };
@@ -46116,7 +46152,7 @@
             return empty2;
           }
           ;
-          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1562, column 14 - line 1564, column 25): " + [v.constructor.name]);
+          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1583, column 14 - line 1585, column 25): " + [v.constructor.name]);
         })();
         return div2([class_("cell-form")])(map56(renderFormField1(c)(existing))(specs));
       };
@@ -46146,7 +46182,7 @@
           return false;
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1317, column 21 - line 1319, column 24): " + [state3.conch.holder.constructor.name]);
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1338, column 21 - line 1340, column 24): " + [state3.conch.holder.constructor.name]);
       })();
       var idleMs = stateIdleMsFor(state3);
       var iHold = iHoldConch(state3);
@@ -46169,7 +46205,7 @@
           return "conch-observing";
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1330, column 7 - line 1334, column 40): ");
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1351, column 7 - line 1355, column 40): ");
       })();
       var forceable = somebodyElseHolds && idleMs > 6e4;
       var status = (function() {
@@ -46193,7 +46229,7 @@
           return "Observing";
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1324, column 7 - line 1329, column 34): ");
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1345, column 7 - line 1350, column 34): ");
       })();
       var title4 = (function() {
         if (iHold) {
@@ -46212,7 +46248,7 @@
           return "Another viewer holds the conch. Click to request it.";
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1335, column 7 - line 1339, column 77): ");
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1356, column 7 - line 1360, column 77): ");
       })();
       var action2 = (function() {
         if (iHold) {
@@ -46227,14 +46263,14 @@
           return RequestConchAction.value;
         }
         ;
-        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1340, column 7 - line 1343, column 41): ");
+        throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1361, column 7 - line 1364, column 41): ");
       })();
       return button([class_("title-conch " + stateCls), title2(title4), onClick(function(v) {
         return action2;
       })])([span3([class_("title-conch-name")])([text5("Atelier")]), span3([class_("title-conch-status")])([text5(status)])]);
     }
     ;
-    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1305, column 1 - line 1305, column 70): " + [state3.constructor.name]);
+    throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1326, column 1 - line 1326, column 70): " + [state3.constructor.name]);
   };
   var gridTemplateForVisibility = function(v) {
     var parts = catMaybes([(function() {
@@ -46317,8 +46353,8 @@
               url,
               responseFormat: json,
               content: (function() {
-                var $399 = $$null2(bodyJson);
-                if ($399) {
+                var $400 = $$null2(bodyJson);
+                if ($400) {
                   return Nothing.value;
                 }
                 ;
@@ -46345,17 +46381,17 @@
                     throw new Error("Failed pattern match at Playground.Frontend.Shell (line 792, column 22 - line 794, column 50): " + [v2.constructor.name]);
                   })();
                   return discard8(modify_4(function(v2) {
-                    var $406 = {};
-                    for (var $407 in v2) {
-                      if ({}.hasOwnProperty.call(v2, $407)) {
-                        $406[$407] = v2[$407];
+                    var $407 = {};
+                    for (var $408 in v2) {
+                      if ({}.hasOwnProperty.call(v2, $408)) {
+                        $407[$408] = v2[$408];
                       }
                       ;
                     }
                     ;
-                    $406.conchBanner = new Just(banner);
-                    $406.compiling = false;
-                    return $406;
+                    $407.conchBanner = new Just(banner);
+                    $407.compiling = false;
+                    return $407;
                   }))(function() {
                     return pure31(new Left("conch-held: " + banner));
                   });
@@ -46481,8 +46517,8 @@
       var endLine = oldLen - suffix | 0;
       var newSlice = slice(prefix)(newLen - suffix | 0)(newLines);
       var text6 = joinWith("\n")(newSlice);
-      var $416 = endLine < startLine || $$null2(text6);
-      if ($416) {
+      var $417 = endLine < startLine || $$null2(text6);
+      if ($417) {
         return DiffFullReplace.value;
       }
       ;
@@ -46527,8 +46563,8 @@
           ;
           return "no";
         })() + (function() {
-          var $423 = currentRuntime === label5;
-          if ($423) {
+          var $424 = currentRuntime === label5;
+          if ($424) {
             return " compat-current";
           }
           ;
@@ -46546,8 +46582,8 @@
   var renderStarterOption = function(state3) {
     return function(s) {
       return button([class_("starter-option" + (function() {
-        var $425 = state3.starterKey === s.key;
-        if ($425) {
+        var $426 = state3.starterKey === s.key;
+        if ($426) {
           return " current";
         }
         ;
@@ -46574,7 +46610,7 @@
         return "Starter \u25BE";
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1392, column 18 - line 1394, column 27): " + [v.constructor.name]);
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1413, column 18 - line 1415, column 27): " + [v.constructor.name]);
     })();
     return div2([class_("starter-dropdown")])([button([class_("starter-btn"), onClick(function(v) {
       return ToggleStarterMenu.value;
@@ -46721,13 +46757,13 @@
         };
       };
       if (e.filename instanceof Just && e.position instanceof Just) {
-        var $445 = endsWith2("Playground/User.purs")(e.filename.value0);
-        if ($445) {
+        var $446 = endsWith2("Playground/User.purs")(e.filename.value0);
+        if ($446) {
           return "module \u25B8 line " + show6(e.position.value0.startLine);
         }
         ;
-        var $446 = endsWith2("Main.purs")(e.filename.value0);
-        if ($446) {
+        var $447 = endsWith2("Main.purs")(e.filename.value0);
+        if ($447) {
           var v = findCellAt(state3.cellRanges)(e.position.value0.startLine);
           if (v instanceof Just) {
             return "cell " + (v.value0.id + (" \u25B8 line " + show6((e.position.value0.startLine - v.value0.startLine | 0) + 1 | 0)));
@@ -46737,7 +46773,7 @@
             return "synthesis \u25B8 Main.purs line " + show6(e.position.value0.startLine);
           }
           ;
-          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1766, column 9 - line 1771, column 71): " + [v.constructor.name]);
+          throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1787, column 9 - line 1792, column 71): " + [v.constructor.name]);
         }
         ;
         return e.filename.value0;
@@ -46756,8 +46792,8 @@
   var renderErrorPanel = function(state3) {
     var row = function(r) {
       return div2([class_("error-row error-" + r.kind)])([div2([class_("error-head")])([span3([class_("error-kind")])([text5(r.kind)]), span3([class_("error-target")])([text5(r.target)]), (function() {
-        var $454 = r.code === "";
-        if ($454) {
+        var $455 = r.code === "";
+        if ($455) {
           return text5("");
         }
         ;
@@ -46779,7 +46815,7 @@
         return [];
       }
       ;
-      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1703, column 20 - line 1706, column 20): " + [state3.transportError.constructor.name]);
+      throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1724, column 20 - line 1727, column 20): " + [state3.transportError.constructor.name]);
     })();
     var compileRows = map56(attributedRow(state3)("compile"))(state3.errors);
     var rows4 = append14(transportRow)(append14(compileRows)(warningRows));
@@ -46855,7 +46891,7 @@
                 return span3([class_("muted")])([text5("\u2014")]);
               }
               ;
-              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1658, column 25 - line 1663, column 66): " + [v.constructor.name]);
+              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1679, column 25 - line 1684, column 66): " + [v.constructor.name]);
             };
           };
           var renderType = function(st) {
@@ -46871,7 +46907,7 @@
                 return span3([class_("muted gutter-type")])([text5("\u2014")]);
               }
               ;
-              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1652, column 24 - line 1657, column 78): " + [v.constructor.name]);
+              throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1673, column 24 - line 1678, column 78): " + [v.constructor.name]);
             };
           };
           return div2([class_("gutter-row " + cellColorClass(idx))])([span3([class_("gutter-cell-id")])([text5(c.id)]), div2([class_("gutter-body")])([renderType(state3)(c), renderValue(state3)(c)])]);
@@ -46884,8 +46920,8 @@
     return function(state3) {
       var maybeRow = function(idx) {
         return function(c) {
-          var $462 = c.kind === "expr";
-          if ($462) {
+          var $463 = c.kind === "expr";
+          if ($463) {
             return new Just(renderCellResult1(state3)(idx)(c));
           }
           ;
@@ -46919,7 +46955,7 @@
               return "";
             }
             ;
-            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1693, column 14 - line 1695, column 18): " + [v.constructor.name]);
+            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1714, column 14 - line 1716, column 18): " + [v.constructor.name]);
           })();
           return div2([class_("render-row " + cellColorClass(idx))])([slot_22(_render)(c.id)(component1)({
             cellId: c.id,
@@ -46934,8 +46970,8 @@
     return function(state3) {
       var maybeRow = function(idx) {
         return function(c) {
-          var $465 = c.kind === "expr";
-          if ($465) {
+          var $466 = c.kind === "expr";
+          if ($466) {
             return new Just(renderCellVisual1(state3)(idx)(c));
           }
           ;
@@ -46995,7 +47031,7 @@
               return false;
             }
             ;
-            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1486, column 22 - line 1488, column 25): " + [formSpecs.constructor.name]);
+            throw new Error("Failed pattern match at Playground.Frontend.Shell (line 1507, column 22 - line 1509, column 25): " + [formSpecs.constructor.name]);
           })();
           var showAsForm = c.form && formEligible;
           var bodyHtml = (function() {
@@ -47012,8 +47048,8 @@
             });
           })();
           return div2([class_("cell-row " + (cellColorClass(idx) + ((function() {
-            var $476 = c.kind === "let";
-            if ($476) {
+            var $477 = c.kind === "let";
+            if ($477) {
               return " cell-row-let";
             }
             ;
@@ -47027,8 +47063,8 @@
           })())))])([div2([class_("cell-meta")])(append14([span3([class_("cell-id")])([text5(c.id)]), button([class_("cell-kind-btn cell-kind-" + c.kind), onClick(function(v) {
             return new ToggleCellKind(c.id);
           }), title2((function() {
-            var $478 = c.kind === "let";
-            if ($478) {
+            var $479 = c.kind === "let";
+            if ($479) {
               return "let-cell (splices verbatim; no gutter output). Click to switch to expr.";
             }
             ;
@@ -47130,16 +47166,16 @@
     return function(js) {
       return discard8(teardownExecution1)(function() {
         return discard8(modify_4(function(v) {
-          var $488 = {};
-          for (var $489 in v) {
-            if ({}.hasOwnProperty.call(v, $489)) {
-              $488[$489] = v[$489];
+          var $489 = {};
+          for (var $490 in v) {
+            if ({}.hasOwnProperty.call(v, $490)) {
+              $489[$490] = v[$490];
             }
             ;
           }
           ;
-          $488.cellResults = empty2;
-          return $488;
+          $489.cellResults = empty2;
+          return $489;
         }))(function() {
           return bind26(liftEffect8(create3))(function(v) {
             return bind26(subscribe2(map120(HandleWorkerMessage.create)(v.emitter)))(function(subId) {
@@ -47157,18 +47193,18 @@
                     });
                   })()))(function(timeoutId) {
                     return modify_4(function(v1) {
-                      var $493 = {};
-                      for (var $494 in v1) {
-                        if ({}.hasOwnProperty.call(v1, $494)) {
-                          $493[$494] = v1[$494];
+                      var $494 = {};
+                      for (var $495 in v1) {
+                        if ({}.hasOwnProperty.call(v1, $495)) {
+                          $494[$495] = v1[$495];
                         }
                         ;
                       }
                       ;
-                      $493.worker = new Just(worker2);
-                      $493.workerSub = new Just(subId);
-                      $493.workerTimeout = new Just(timeoutId);
-                      return $493;
+                      $494.worker = new Just(worker2);
+                      $494.workerSub = new Just(subId);
+                      $494.workerTimeout = new Just(timeoutId);
+                      return $494;
                     });
                   });
                 });
@@ -47197,19 +47233,19 @@
         throw new Error("Failed pattern match at Playground.Frontend.Shell (line 572, column 29 - line 574, column 24): " + [v.constructor.name]);
       };
       var cellsDirty = filter(cellSourceChanged)(s.cells);
-      var $500 = !moduleDirty && $$null3(cellsDirty);
-      if ($500) {
+      var $501 = !moduleDirty && $$null3(cellsDirty);
+      if ($501) {
         return modify_4(function(v) {
-          var $501 = {};
-          for (var $502 in v) {
-            if ({}.hasOwnProperty.call(v, $502)) {
-              $501[$502] = v[$502];
+          var $502 = {};
+          for (var $503 in v) {
+            if ({}.hasOwnProperty.call(v, $503)) {
+              $502[$503] = v[$503];
             }
             ;
           }
           ;
-          $501.compiling = false;
-          return $501;
+          $502.compiling = false;
+          return $502;
         });
       }
       ;
@@ -47230,32 +47266,32 @@
           ;
           if (lastResp instanceof Just && lastResp.value0 instanceof Left) {
             return modify_4(function(v) {
-              var $508 = {};
-              for (var $509 in v) {
-                if ({}.hasOwnProperty.call(v, $509)) {
-                  $508[$509] = v[$509];
+              var $509 = {};
+              for (var $510 in v) {
+                if ({}.hasOwnProperty.call(v, $510)) {
+                  $509[$510] = v[$510];
                 }
                 ;
               }
               ;
-              $508.compiling = false;
-              $508.transportError = new Just(lastResp.value0.value0);
-              return $508;
+              $509.compiling = false;
+              $509.transportError = new Just(lastResp.value0.value0);
+              return $509;
             });
           }
           ;
           if (lastResp instanceof Nothing) {
             return modify_4(function(v) {
-              var $513 = {};
-              for (var $514 in v) {
-                if ({}.hasOwnProperty.call(v, $514)) {
-                  $513[$514] = v[$514];
+              var $514 = {};
+              for (var $515 in v) {
+                if ({}.hasOwnProperty.call(v, $515)) {
+                  $514[$515] = v[$515];
                 }
                 ;
               }
               ;
-              $513.compiling = false;
-              return $513;
+              $514.compiling = false;
+              return $514;
             });
           }
           ;
@@ -47297,17 +47333,17 @@
       return bind26(httpJson1(POST2.value)(backendUrl + "/session/compile")(bodyJson))(function(result) {
         if (result instanceof Left) {
           return modify_4(function(v) {
-            var $518 = {};
-            for (var $519 in v) {
-              if ({}.hasOwnProperty.call(v, $519)) {
-                $518[$519] = v[$519];
+            var $519 = {};
+            for (var $520 in v) {
+              if ({}.hasOwnProperty.call(v, $520)) {
+                $519[$520] = v[$520];
               }
               ;
             }
             ;
-            $518.compiling = false;
-            $518.transportError = new Just(result.value0);
-            return $518;
+            $519.compiling = false;
+            $519.transportError = new Just(result.value0);
+            return $519;
           });
         }
         ;
@@ -47329,16 +47365,16 @@
         ;
         if (stored instanceof Just) {
           return modify_4(function(v) {
-            var $526 = {};
-            for (var $527 in v) {
-              if ({}.hasOwnProperty.call(v, $527)) {
-                $526[$527] = v[$527];
+            var $527 = {};
+            for (var $528 in v) {
+              if ({}.hasOwnProperty.call(v, $528)) {
+                $527[$528] = v[$528];
               }
               ;
             }
             ;
-            $526.moduleSource = stored.value0.module.source;
-            $526.cells = map56(function(v1) {
+            $527.moduleSource = stored.value0.module.source;
+            $527.cells = map56(function(v1) {
               return {
                 id: v1.id,
                 kind: v1.kind,
@@ -47346,9 +47382,9 @@
                 form: v1.form
               };
             })(stored.value0.cells);
-            $526.nextCellId = length3(stored.value0.cells) + 1 | 0;
-            $526.runtime = stored.value0.runtime;
-            return $526;
+            $527.nextCellId = length3(stored.value0.cells) + 1 | 0;
+            $527.runtime = stored.value0.runtime;
+            return $527;
           });
         }
         ;
@@ -47394,8 +47430,8 @@
         }
         ;
         if (v instanceof Right) {
-          var $537 = $$null3(v.value0.cells) && v.value0.module.source === "module Scratch where\n\nimport Prelude\n";
-          if ($537) {
+          var $538 = $$null3(v.value0.cells) && v.value0.module.source === "module Scratch where\n\nimport Prelude\n";
+          if ($538) {
             return handleAction2(dictMonadAff)(Compile.value);
           }
           ;
@@ -47427,17 +47463,17 @@
         if (v1 instanceof Right) {
           if (v1.value0 instanceof Welcome) {
             return discard8(modify_4(function(v2) {
-              var $546 = {};
-              for (var $547 in v2) {
-                if ({}.hasOwnProperty.call(v2, $547)) {
-                  $546[$547] = v2[$547];
+              var $547 = {};
+              for (var $548 in v2) {
+                if ({}.hasOwnProperty.call(v2, $548)) {
+                  $547[$548] = v2[$548];
                 }
                 ;
               }
               ;
-              $546.myId = new Just(v1.value0.value0.yourId);
-              $546.conch = v1.value0.value0.conch;
-              return $546;
+              $547.myId = new Just(v1.value0.value0.yourId);
+              $547.conch = v1.value0.value0.conch;
+              return $547;
             }))(function() {
               return discard8(applyRemote(dictMonadAff)(v1.value0.value0.snapshot))(function() {
                 return syncEditorsEditable1;
@@ -47447,16 +47483,16 @@
           ;
           if (v1.value0 instanceof Snapshot) {
             return discard8(modify_4(function(v2) {
-              var $551 = {};
-              for (var $552 in v2) {
-                if ({}.hasOwnProperty.call(v2, $552)) {
-                  $551[$552] = v2[$552];
+              var $552 = {};
+              for (var $553 in v2) {
+                if ({}.hasOwnProperty.call(v2, $553)) {
+                  $552[$553] = v2[$553];
                 }
                 ;
               }
               ;
-              $551.conch = v1.value0.value0.conch;
-              return $551;
+              $552.conch = v1.value0.value0.conch;
+              return $552;
             }))(function() {
               return bind26(get7)(function(s) {
                 return when20(remoteDiffers(s)(v1.value0.value0.snapshot))(applyRemote(dictMonadAff)(v1.value0.value0.snapshot));
@@ -47474,38 +47510,38 @@
                 return false;
               })();
               return discard8(modify_4(function(v2) {
-                var $563 = {};
-                for (var $564 in v2) {
-                  if ({}.hasOwnProperty.call(v2, $564)) {
-                    $563[$564] = v2[$564];
+                var $564 = {};
+                for (var $565 in v2) {
+                  if ({}.hasOwnProperty.call(v2, $565)) {
+                    $564[$565] = v2[$565];
                   }
                   ;
                 }
                 ;
-                $563.conch = v1.value0.value0.conch;
-                $563.requestingConch = (function() {
-                  var $560 = iHoldNow || !s.requestingConch;
-                  if ($560) {
+                $564.conch = v1.value0.value0.conch;
+                $564.requestingConch = (function() {
+                  var $561 = iHoldNow || !s.requestingConch;
+                  if ($561) {
                     return false;
                   }
                   ;
                   return s.requestingConch;
                 })();
-                $563.conchBackoffMs = (function() {
+                $564.conchBackoffMs = (function() {
                   if (iHoldNow) {
                     return 250;
                   }
                   ;
                   return s.conchBackoffMs;
                 })();
-                $563.conchBanner = (function() {
+                $564.conchBanner = (function() {
                   if (iHoldNow) {
                     return Nothing.value;
                   }
                   ;
                   return s.conchBanner;
                 })();
-                return $563;
+                return $564;
               }))(function() {
                 return syncEditorsEditable1;
               });
@@ -47531,24 +47567,24 @@
     var updateCell = function(id3) {
       return function(src9) {
         return function(cells3) {
-          return fromMaybe(cells3)(bind112(findIndex(function($729) {
+          return fromMaybe(cells3)(bind112(findIndex(function($730) {
             return /* @__PURE__ */ (function(v) {
               return v === id3;
             })((function(v) {
               return v.id;
-            })($729));
+            })($730));
           })(cells3))(function(idx) {
             return modifyAt(idx)(function(v) {
-              var $569 = {};
-              for (var $570 in v) {
-                if ({}.hasOwnProperty.call(v, $570)) {
-                  $569[$570] = v[$570];
+              var $570 = {};
+              for (var $571 in v) {
+                if ({}.hasOwnProperty.call(v, $571)) {
+                  $570[$571] = v[$571];
                 }
                 ;
               }
               ;
-              $569.source = src9;
-              return $569;
+              $570.source = src9;
+              return $570;
             })(cells3);
           }));
         };
@@ -47565,16 +47601,16 @@
       if (v instanceof Startup) {
         return bind26(liftEffect8(readHideParam))(function(hide) {
           return discard8(modify_4(function(v12) {
-            var $574 = {};
-            for (var $575 in v12) {
-              if ({}.hasOwnProperty.call(v12, $575)) {
-                $574[$575] = v12[$575];
+            var $575 = {};
+            for (var $576 in v12) {
+              if ({}.hasOwnProperty.call(v12, $576)) {
+                $575[$576] = v12[$576];
               }
               ;
             }
             ;
-            $574.visibility = visibilityFromHide(hide);
-            return $574;
+            $575.visibility = visibilityFromHide(hide);
+            return $575;
           }))(function() {
             if (localCompiler) {
               return discard8(liftEffect8(warm))(function() {
@@ -47591,16 +47627,16 @@
       ;
       if (v instanceof ModuleChanged) {
         return discard8(modify_4(function(v12) {
-          var $578 = {};
-          for (var $579 in v12) {
-            if ({}.hasOwnProperty.call(v12, $579)) {
-              $578[$579] = v12[$579];
+          var $579 = {};
+          for (var $580 in v12) {
+            if ({}.hasOwnProperty.call(v12, $580)) {
+              $579[$580] = v12[$580];
             }
             ;
           }
           ;
-          $578.moduleSource = v.value0;
-          return $578;
+          $579.moduleSource = v.value0;
+          return $579;
         }))(function() {
           return handleAction2(dictMonadAff)(ScheduleCompile.value);
         });
@@ -47608,16 +47644,16 @@
       ;
       if (v instanceof CellChanged) {
         return discard8(modify_4(function(s) {
-          var $582 = {};
-          for (var $583 in s) {
-            if ({}.hasOwnProperty.call(s, $583)) {
-              $582[$583] = s[$583];
+          var $583 = {};
+          for (var $584 in s) {
+            if ({}.hasOwnProperty.call(s, $584)) {
+              $583[$584] = s[$584];
             }
             ;
           }
           ;
-          $582.cells = updateCell(v.value0)(v.value1)(s.cells);
-          return $582;
+          $583.cells = updateCell(v.value0)(v.value1)(s.cells);
+          return $583;
         }))(function() {
           return handleAction2(dictMonadAff)(ScheduleCompile.value);
         });
@@ -47632,17 +47668,17 @@
             source: "",
             form: false
           };
-          var $587 = {};
-          for (var $588 in s) {
-            if ({}.hasOwnProperty.call(s, $588)) {
-              $587[$588] = s[$588];
+          var $588 = {};
+          for (var $589 in s) {
+            if ({}.hasOwnProperty.call(s, $589)) {
+              $588[$589] = s[$589];
             }
             ;
           }
           ;
-          $587.cells = snoc(s.cells)(newCell);
-          $587.nextCellId = s.nextCellId + 1 | 0;
-          return $587;
+          $588.cells = snoc(s.cells)(newCell);
+          $588.nextCellId = s.nextCellId + 1 | 0;
+          return $588;
         }))(function() {
           return handleAction2(dictMonadAff)(ScheduleCompile.value);
         });
@@ -47650,23 +47686,23 @@
       ;
       if (v instanceof RemoveCell) {
         return discard8(modify_4(function(s) {
-          var $590 = {};
-          for (var $591 in s) {
-            if ({}.hasOwnProperty.call(s, $591)) {
-              $590[$591] = s[$591];
+          var $591 = {};
+          for (var $592 in s) {
+            if ({}.hasOwnProperty.call(s, $592)) {
+              $591[$592] = s[$592];
             }
             ;
           }
           ;
-          $590.cells = filter(function($730) {
+          $591.cells = filter(function($731) {
             return (function(v2) {
               return v2 !== v.value0;
             })((function(v2) {
               return v2.id;
-            })($730));
+            })($731));
           })(s.cells);
-          $590.cellResults = $$delete5(v.value0)(s.cellResults);
-          return $590;
+          $591.cellResults = $$delete5(v.value0)(s.cellResults);
+          return $591;
         }))(function() {
           return handleAction2(dictMonadAff)(ScheduleCompile.value);
         });
@@ -47674,34 +47710,34 @@
       ;
       if (v instanceof ToggleCellKind) {
         return discard8(modify_4(function(s) {
-          var $598 = {};
-          for (var $599 in s) {
-            if ({}.hasOwnProperty.call(s, $599)) {
-              $598[$599] = s[$599];
+          var $599 = {};
+          for (var $600 in s) {
+            if ({}.hasOwnProperty.call(s, $600)) {
+              $599[$600] = s[$600];
             }
             ;
           }
           ;
-          $598.cells = map56(function(c) {
-            var $594 = c.id === v.value0;
-            if ($594) {
-              var $595 = {};
-              for (var $596 in c) {
-                if ({}.hasOwnProperty.call(c, $596)) {
-                  $595[$596] = c[$596];
+          $599.cells = map56(function(c) {
+            var $595 = c.id === v.value0;
+            if ($595) {
+              var $596 = {};
+              for (var $597 in c) {
+                if ({}.hasOwnProperty.call(c, $597)) {
+                  $596[$597] = c[$597];
                 }
                 ;
               }
               ;
-              $595.kind = flipKind(c.kind);
-              return $595;
+              $596.kind = flipKind(c.kind);
+              return $596;
             }
             ;
             return c;
           })(s.cells);
-          $598.cellResults = $$delete5(v.value0)(s.cellResults);
-          $598.cellTypes = $$delete5(v.value0)(s.cellTypes);
-          return $598;
+          $599.cellResults = $$delete5(v.value0)(s.cellResults);
+          $599.cellTypes = $$delete5(v.value0)(s.cellTypes);
+          return $599;
         }))(function() {
           return handleAction2(dictMonadAff)(ScheduleCompile.value);
         });
@@ -47709,12 +47745,12 @@
       ;
       if (v instanceof ToggleCellForm) {
         return bind26(get7)(function(s) {
-          var v12 = find2(function($731) {
+          var v12 = find2(function($732) {
             return (function(v2) {
               return v2 === v.value0;
             })((function(v2) {
               return v2.id;
-            })($731));
+            })($732));
           })(s.cells);
           if (v12 instanceof Nothing) {
             return pure31(unit);
@@ -47723,32 +47759,32 @@
           if (v12 instanceof Just) {
             var newForm = !v12.value0.form;
             return discard8(modify_4(function(st) {
-              var $607 = {};
-              for (var $608 in st) {
-                if ({}.hasOwnProperty.call(st, $608)) {
-                  $607[$608] = st[$608];
+              var $608 = {};
+              for (var $609 in st) {
+                if ({}.hasOwnProperty.call(st, $609)) {
+                  $608[$609] = st[$609];
                 }
                 ;
               }
               ;
-              $607.cells = map56(function(cc) {
-                var $603 = cc.id === v.value0;
-                if ($603) {
-                  var $604 = {};
-                  for (var $605 in cc) {
-                    if ({}.hasOwnProperty.call(cc, $605)) {
-                      $604[$605] = cc[$605];
+              $608.cells = map56(function(cc) {
+                var $604 = cc.id === v.value0;
+                if ($604) {
+                  var $605 = {};
+                  for (var $606 in cc) {
+                    if ({}.hasOwnProperty.call(cc, $606)) {
+                      $605[$606] = cc[$606];
                     }
                     ;
                   }
                   ;
-                  $604.form = newForm;
-                  return $604;
+                  $605.form = newForm;
+                  return $605;
                 }
                 ;
                 return cc;
               })(st.cells);
-              return $607;
+              return $608;
             }))(function() {
               var body2 = stringify(id2(singleton8("form")(id2(newForm))));
               if (localCompiler) {
@@ -47775,12 +47811,12 @@
       ;
       if (v instanceof CellFormFieldChanged) {
         return bind26(get7)(function(s) {
-          var v12 = find2(function($732) {
+          var v12 = find2(function($733) {
             return (function(v22) {
               return v22 === v.value0;
             })((function(v22) {
               return v22.id;
-            })($732));
+            })($733));
           })(s.cells);
           if (v12 instanceof Nothing) {
             return pure31(unit);
@@ -47800,32 +47836,32 @@
               ;
               if (v3 instanceof Just) {
                 return discard8(modify_4(function(st) {
-                  var $623 = {};
-                  for (var $624 in st) {
-                    if ({}.hasOwnProperty.call(st, $624)) {
-                      $623[$624] = st[$624];
+                  var $624 = {};
+                  for (var $625 in st) {
+                    if ({}.hasOwnProperty.call(st, $625)) {
+                      $624[$625] = st[$625];
                     }
                     ;
                   }
                   ;
-                  $623.cells = map56(function(cc) {
-                    var $619 = cc.id === v.value0;
-                    if ($619) {
-                      var $620 = {};
-                      for (var $621 in cc) {
-                        if ({}.hasOwnProperty.call(cc, $621)) {
-                          $620[$621] = cc[$621];
+                  $624.cells = map56(function(cc) {
+                    var $620 = cc.id === v.value0;
+                    if ($620) {
+                      var $621 = {};
+                      for (var $622 in cc) {
+                        if ({}.hasOwnProperty.call(cc, $622)) {
+                          $621[$622] = cc[$622];
                         }
                         ;
                       }
                       ;
-                      $620.source = v3.value0;
-                      return $620;
+                      $621.source = v3.value0;
+                      return $621;
                     }
                     ;
                     return cc;
                   })(st.cells);
-                  return $623;
+                  return $624;
                 }))(function() {
                   var body2 = stringify(id2(singleton8("source")(id2(v3.value0))));
                   if (localCompiler) {
@@ -47859,17 +47895,17 @@
       if (v instanceof SetRuntime) {
         return bind26(get7)(function(s0) {
           return when20(s0.runtime !== v.value0)(discard8(modify_4(function(v12) {
-            var $636 = {};
-            for (var $637 in v12) {
-              if ({}.hasOwnProperty.call(v12, $637)) {
-                $636[$637] = v12[$637];
+            var $637 = {};
+            for (var $638 in v12) {
+              if ({}.hasOwnProperty.call(v12, $638)) {
+                $637[$638] = v12[$638];
               }
               ;
             }
             ;
-            $636.runtime = v.value0;
-            $636.cellResults = empty2;
-            return $636;
+            $637.runtime = v.value0;
+            $637.cellResults = empty2;
+            return $637;
           }))(function() {
             return handleAction2(dictMonadAff)(ScheduleCompile.value);
           }));
@@ -47878,16 +47914,16 @@
       ;
       if (v instanceof ToggleStarterMenu) {
         return modify_4(function(s) {
-          var $640 = {};
-          for (var $641 in s) {
-            if ({}.hasOwnProperty.call(s, $641)) {
-              $640[$641] = s[$641];
+          var $641 = {};
+          for (var $642 in s) {
+            if ({}.hasOwnProperty.call(s, $642)) {
+              $641[$642] = s[$642];
             }
             ;
           }
           ;
-          $640.starterMenuOpen = !s.starterMenuOpen;
-          return $640;
+          $641.starterMenuOpen = !s.starterMenuOpen;
+          return $641;
         });
       }
       ;
@@ -47899,22 +47935,22 @@
         ;
         if (v1 instanceof Just) {
           return discard8(modify_4(function(s) {
-            var $644 = {};
-            for (var $645 in s) {
-              if ({}.hasOwnProperty.call(s, $645)) {
-                $644[$645] = s[$645];
+            var $645 = {};
+            for (var $646 in s) {
+              if ({}.hasOwnProperty.call(s, $646)) {
+                $645[$646] = s[$646];
               }
               ;
             }
             ;
-            $644.moduleSource = v1.value0.moduleSource;
-            $644.cells = map56(withFormDefault)(v1.value0.cells);
-            $644.nextCellId = length3(v1.value0.cells) + 1 | 0;
-            $644.starterKey = v1.value0.key;
-            $644.starterMenuOpen = false;
-            $644.cellResults = empty2;
-            $644.cellTypes = empty2;
-            return $644;
+            $645.moduleSource = v1.value0.moduleSource;
+            $645.cells = map56(withFormDefault)(v1.value0.cells);
+            $645.nextCellId = length3(v1.value0.cells) + 1 | 0;
+            $645.starterKey = v1.value0.key;
+            $645.starterMenuOpen = false;
+            $645.cellResults = empty2;
+            $645.cellTypes = empty2;
+            return $645;
           }))(function() {
             return handleAction2(dictMonadAff)(ScheduleCompile.value);
           });
@@ -47925,31 +47961,31 @@
       ;
       if (v instanceof ToggleSettings) {
         return modify_4(function(s) {
-          var $649 = {};
-          for (var $650 in s) {
-            if ({}.hasOwnProperty.call(s, $650)) {
-              $649[$650] = s[$650];
+          var $650 = {};
+          for (var $651 in s) {
+            if ({}.hasOwnProperty.call(s, $651)) {
+              $650[$651] = s[$651];
             }
             ;
           }
           ;
-          $649.settingsOpen = !s.settingsOpen;
-          return $649;
+          $650.settingsOpen = !s.settingsOpen;
+          return $650;
         });
       }
       ;
       if (v instanceof ToggleColumn) {
         return discard8(modify_4(function(s) {
-          var $652 = {};
-          for (var $653 in s) {
-            if ({}.hasOwnProperty.call(s, $653)) {
-              $652[$653] = s[$653];
+          var $653 = {};
+          for (var $654 in s) {
+            if ({}.hasOwnProperty.call(s, $654)) {
+              $653[$654] = s[$654];
             }
             ;
           }
           ;
-          $652.visibility = toggleKey(v.value0)(s.visibility);
-          return $652;
+          $653.visibility = toggleKey(v.value0)(s.visibility);
+          return $653;
         }))(function() {
           return bind26(get7)(function(s) {
             return liftEffect8(writeHideParam(hideFromVisibility(s.visibility)));
@@ -47967,16 +48003,16 @@
       ;
       if (v instanceof WsClosed) {
         return modify_4(function(v12) {
-          var $657 = {};
-          for (var $658 in v12) {
-            if ({}.hasOwnProperty.call(v12, $658)) {
-              $657[$658] = v12[$658];
+          var $658 = {};
+          for (var $659 in v12) {
+            if ({}.hasOwnProperty.call(v12, $659)) {
+              $658[$659] = v12[$659];
             }
             ;
           }
           ;
-          $657.ws = Nothing.value;
-          return $657;
+          $658.ws = Nothing.value;
+          return $658;
         });
       }
       ;
@@ -47987,16 +48023,16 @@
       if (v instanceof RequestConchAction) {
         return discard8(sendClientMsg1(RequestConch.value))(function() {
           return modify_4(function(v12) {
-            var $662 = {};
-            for (var $663 in v12) {
-              if ({}.hasOwnProperty.call(v12, $663)) {
-                $662[$663] = v12[$663];
+            var $663 = {};
+            for (var $664 in v12) {
+              if ({}.hasOwnProperty.call(v12, $664)) {
+                $663[$664] = v12[$664];
               }
               ;
             }
             ;
-            $662.requestingConch = true;
-            return $662;
+            $663.requestingConch = true;
+            return $663;
           });
         });
       }
@@ -48008,32 +48044,32 @@
       if (v instanceof ForceConchAction) {
         return discard8(sendClientMsg1(ForceConch.value))(function() {
           return modify_4(function(v12) {
-            var $665 = {};
-            for (var $666 in v12) {
-              if ({}.hasOwnProperty.call(v12, $666)) {
-                $665[$666] = v12[$666];
+            var $666 = {};
+            for (var $667 in v12) {
+              if ({}.hasOwnProperty.call(v12, $667)) {
+                $666[$667] = v12[$667];
               }
               ;
             }
             ;
-            $665.requestingConch = true;
-            return $665;
+            $666.requestingConch = true;
+            return $666;
           });
         });
       }
       ;
       if (v instanceof DismissConchBanner) {
         return modify_4(function(v12) {
-          var $668 = {};
-          for (var $669 in v12) {
-            if ({}.hasOwnProperty.call(v12, $669)) {
-              $668[$669] = v12[$669];
+          var $669 = {};
+          for (var $670 in v12) {
+            if ({}.hasOwnProperty.call(v12, $670)) {
+              $669[$670] = v12[$670];
             }
             ;
           }
           ;
-          $668.conchBanner = Nothing.value;
-          return $668;
+          $669.conchBanner = Nothing.value;
+          return $669;
         });
       }
       ;
@@ -48054,16 +48090,16 @@
               return handleAction2(dictMonadAff)(Compile.value);
             })))(function(fid) {
               return modify_4(function(v12) {
-                var $673 = {};
-                for (var $674 in v12) {
-                  if ({}.hasOwnProperty.call(v12, $674)) {
-                    $673[$674] = v12[$674];
+                var $674 = {};
+                for (var $675 in v12) {
+                  if ({}.hasOwnProperty.call(v12, $675)) {
+                    $674[$675] = v12[$675];
                   }
                   ;
                 }
                 ;
-                $673.pendingCompile = new Just(fid);
-                return $673;
+                $674.pendingCompile = new Just(fid);
+                return $674;
               });
             });
           });
@@ -48072,23 +48108,23 @@
       ;
       if (v instanceof Compile) {
         return discard8(modify_4(function(v12) {
-          var $676 = {};
-          for (var $677 in v12) {
-            if ({}.hasOwnProperty.call(v12, $677)) {
-              $676[$677] = v12[$677];
+          var $677 = {};
+          for (var $678 in v12) {
+            if ({}.hasOwnProperty.call(v12, $678)) {
+              $677[$678] = v12[$678];
             }
             ;
           }
           ;
-          $676.compiling = true;
-          $676.transportError = Nothing.value;
-          $676.runtimeError = Nothing.value;
-          $676.pendingCompile = Nothing.value;
-          return $676;
+          $677.compiling = true;
+          $677.transportError = Nothing.value;
+          $677.runtimeError = Nothing.value;
+          $677.pendingCompile = Nothing.value;
+          return $677;
         }))(function() {
           return bind26(get7)(function(s) {
-            var $679 = needsFullCompile(s);
-            if ($679) {
+            var $680 = needsFullCompile(s);
+            if ($680) {
               return runFullCompile(dictMonadAff)(s);
             }
             ;
@@ -48100,16 +48136,16 @@
       if (v instanceof HandleWorkerMessage) {
         if (v.value0 instanceof Emit) {
           return modify_4(function(s) {
-            var $681 = {};
-            for (var $682 in s) {
-              if ({}.hasOwnProperty.call(s, $682)) {
-                $681[$682] = s[$682];
+            var $682 = {};
+            for (var $683 in s) {
+              if ({}.hasOwnProperty.call(s, $683)) {
+                $682[$683] = s[$683];
               }
               ;
             }
             ;
-            $681.cellResults = insert9(v.value0.value0)(parse7(v.value0.value1))(s.cellResults);
-            return $681;
+            $682.cellResults = insert9(v.value0.value0)(parse7(v.value0.value1))(s.cellResults);
+            return $682;
           });
         }
         ;
@@ -48120,16 +48156,16 @@
                 return handleAction2(dictMonadAff)(WorkerTimeout.value);
               })))(function(timeoutId) {
                 return modify_4(function(v12) {
-                  var $686 = {};
-                  for (var $687 in v12) {
-                    if ({}.hasOwnProperty.call(v12, $687)) {
-                      $686[$687] = v12[$687];
+                  var $687 = {};
+                  for (var $688 in v12) {
+                    if ({}.hasOwnProperty.call(v12, $688)) {
+                      $687[$688] = v12[$688];
                     }
                     ;
                   }
                   ;
-                  $686.workerTimeout = new Just(timeoutId);
-                  return $686;
+                  $687.workerTimeout = new Just(timeoutId);
+                  return $687;
                 });
               });
             });
@@ -48142,16 +48178,16 @@
         ;
         if (v.value0 instanceof WorkerError) {
           return discard8(modify_4(function(v12) {
-            var $689 = {};
-            for (var $690 in v12) {
-              if ({}.hasOwnProperty.call(v12, $690)) {
-                $689[$690] = v12[$690];
+            var $690 = {};
+            for (var $691 in v12) {
+              if ({}.hasOwnProperty.call(v12, $691)) {
+                $690[$691] = v12[$691];
               }
               ;
             }
             ;
-            $689.runtimeError = new Just(v.value0.value0);
-            return $689;
+            $690.runtimeError = new Just(v.value0.value0);
+            return $690;
           }))(function() {
             return teardownExecution1;
           });
@@ -48159,16 +48195,16 @@
         ;
         if (v.value0 instanceof Unknown) {
           return modify_4(function(v12) {
-            var $693 = {};
-            for (var $694 in v12) {
-              if ({}.hasOwnProperty.call(v12, $694)) {
-                $693[$694] = v12[$694];
+            var $694 = {};
+            for (var $695 in v12) {
+              if ({}.hasOwnProperty.call(v12, $695)) {
+                $694[$695] = v12[$695];
               }
               ;
             }
             ;
-            $693.runtimeError = new Just("worker: unknown message " + v.value0.value0);
-            return $693;
+            $694.runtimeError = new Just("worker: unknown message " + v.value0.value0);
+            return $694;
           });
         }
         ;
@@ -48177,17 +48213,17 @@
       ;
       if (v instanceof LibrariesTimeout) {
         return discard8(modify_4(function(v12) {
-          var $698 = {};
-          for (var $699 in v12) {
-            if ({}.hasOwnProperty.call(v12, $699)) {
-              $698[$699] = v12[$699];
+          var $699 = {};
+          for (var $700 in v12) {
+            if ({}.hasOwnProperty.call(v12, $700)) {
+              $699[$700] = v12[$700];
             }
             ;
           }
           ;
-          $698.runtimeError = new Just("the libraries this session imports did not load within " + show13(librariesTimeoutMs));
-          $698.workerTimeout = Nothing.value;
-          return $698;
+          $699.runtimeError = new Just("the libraries this session imports did not load within " + show13(librariesTimeoutMs));
+          $699.workerTimeout = Nothing.value;
+          return $699;
         }))(function() {
           return teardownExecution1;
         });
@@ -48195,17 +48231,17 @@
       ;
       if (v instanceof WorkerTimeout) {
         return discard8(modify_4(function(v12) {
-          var $701 = {};
-          for (var $702 in v12) {
-            if ({}.hasOwnProperty.call(v12, $702)) {
-              $701[$702] = v12[$702];
+          var $702 = {};
+          for (var $703 in v12) {
+            if ({}.hasOwnProperty.call(v12, $703)) {
+              $702[$703] = v12[$703];
             }
             ;
           }
           ;
-          $701.runtimeError = new Just("timeout after " + show13(workerTimeoutMs));
-          $701.workerTimeout = Nothing.value;
-          return $701;
+          $702.runtimeError = new Just("timeout after " + show13(workerTimeoutMs));
+          $702.workerTimeout = Nothing.value;
+          return $702;
         }))(function() {
           return teardownExecution1;
         });
@@ -48239,30 +48275,30 @@
         };
       })(r.cells);
       return discard8(modify_4(function(v) {
-        var $709 = {};
-        for (var $710 in v) {
-          if ({}.hasOwnProperty.call(v, $710)) {
-            $709[$710] = v[$710];
+        var $710 = {};
+        for (var $711 in v) {
+          if ({}.hasOwnProperty.call(v, $711)) {
+            $710[$711] = v[$711];
           }
           ;
         }
         ;
-        $709.moduleSource = r.module.source;
-        $709.cells = cellRecs;
-        $709.runtime = r.runtime;
-        $709.cellTypes = typesMap;
-        $709.cellResults = resultsMap;
-        $709.cellRanges = r.cellLines;
-        $709.errors = r.errors;
-        $709.warnings = r.warnings;
-        $709.lastSyncedModule = r.module.source;
-        $709.lastSyncedCells = syncedCells;
-        $709.lastSyncedRuntime = r.runtime;
-        return $709;
+        $710.moduleSource = r.module.source;
+        $710.cells = cellRecs;
+        $710.runtime = r.runtime;
+        $710.cellTypes = typesMap;
+        $710.cellResults = resultsMap;
+        $710.cellRanges = r.cellLines;
+        $710.errors = r.errors;
+        $710.warnings = r.warnings;
+        $710.lastSyncedModule = r.module.source;
+        $710.lastSyncedCells = syncedCells;
+        $710.lastSyncedRuntime = r.runtime;
+        return $710;
       }))(function() {
         return discard8(decorateErrors1(r.errors)(r.cellLines))(function() {
-          var $712 = !$$null3(r.emits);
-          if ($712) {
+          var $713 = !$$null3(r.emits);
+          if ($713) {
             return teardownExecution1;
           }
           ;
@@ -48293,42 +48329,42 @@
         });
       })(v.cells));
       return discard8(modify_4(function(v1) {
-        var $719 = {};
-        for (var $720 in v1) {
-          if ({}.hasOwnProperty.call(v1, $720)) {
-            $719[$720] = v1[$720];
+        var $720 = {};
+        for (var $721 in v1) {
+          if ({}.hasOwnProperty.call(v1, $721)) {
+            $720[$721] = v1[$721];
           }
           ;
         }
         ;
-        $719.compiling = false;
-        $719.errors = v.errors;
-        $719.warnings = v.warnings;
-        $719.cellRanges = v.cellLines;
-        $719.cellTypes = typesMap;
-        $719.lastSyncedModule = v.module.source;
-        $719.lastSyncedCells = syncedCells;
-        $719.lastSyncedRuntime = v.runtime;
-        return $719;
+        $720.compiling = false;
+        $720.errors = v.errors;
+        $720.warnings = v.warnings;
+        $720.cellRanges = v.cellLines;
+        $720.cellTypes = typesMap;
+        $720.lastSyncedModule = v.module.source;
+        $720.lastSyncedCells = syncedCells;
+        $720.lastSyncedRuntime = v.runtime;
+        return $720;
       }))(function() {
         return discard8(decorateErrors1(v.errors)(v.cellLines))(function() {
-          var $722 = !$$null3(v.emits);
-          if ($722) {
+          var $723 = !$$null3(v.emits);
+          if ($723) {
             return discard8(teardownExecution1)(function() {
               return modify_4(function(s$prime) {
                 var decoded = fromFoldable17(map56(function(v1) {
                   return new Tuple(v1.id, parse7(v1.value));
                 })(v.emits));
-                var $724 = {};
-                for (var $725 in s$prime) {
-                  if ({}.hasOwnProperty.call(s$prime, $725)) {
-                    $724[$725] = s$prime[$725];
+                var $725 = {};
+                for (var $726 in s$prime) {
+                  if ({}.hasOwnProperty.call(s$prime, $726)) {
+                    $725[$726] = s$prime[$726];
                   }
                   ;
                 }
                 ;
-                $724.cellResults = decoded;
-                return $724;
+                $725.cellResults = decoded;
+                return $725;
               });
             });
           }

@@ -12,7 +12,21 @@ const pending = new Map();
 let ready = null;
 let liveUrls = [];
 
-const assetBase = () => new URL('purs/', document.baseURI);
+// Where the compiler and the libraries are. They live in a directory named for their content
+// (purs/v/<version>/, which a host may tell browsers to keep for good); current.json, which is
+// always asked for afresh, says which.
+let base = null;
+const assetBase = () => base ??= fetch(new URL('purs/current.json', document.baseURI), { cache: 'no-cache' })
+  .then((res) => res.json())
+  .then((current) => new URL(`purs/${current.path}`, document.baseURI));
+
+// The library modules every session needs, and the starters', in one file:
+// { module: [index.js, foreign.js or null] }. The rest are fetched one by one when imported.
+let pack = null;
+const basePack = () => pack ??= assetBase()
+  .then((at) => fetch(new URL('base-js.json', at)))
+  .then((res) => res.ok ? res.json() : {})
+  .catch(() => ({}));
 
 function send(message) {
   return new Promise((resolve) => {
@@ -24,7 +38,15 @@ function send(message) {
 
 function start() {
   if (ready) return ready;
-  worker = new Worker(new URL('compiler-worker.js', assetBase()), { type: 'module' });
+  basePack();
+  ready = assetBase().then(begin, (e) => ({ ok: false, errors: [{ code: 'Compiler', filename: null,
+    position: null, message: `purs/current.json could not be read: ${e?.message ?? e}` }] }));
+  watchBoot();
+  return ready;
+}
+
+function begin(at) {
+  worker = new Worker(new URL('compiler-worker.js', at), { type: 'module' });
   worker.addEventListener('message', ({ data }) => {
     const resolve = pending.get(data.id);
     pending.delete(data.id);
@@ -37,7 +59,10 @@ function start() {
     pending.clear();
     ready = null;
   });
-  ready = send({ type: 'init' });
+  return send({ type: 'init' });
+}
+
+function watchBoot() {
   const boot = document.getElementById('atelier-boot');
   ready.then((up) => {
     if (!boot) return;
@@ -46,7 +71,6 @@ function start() {
     const text = document.getElementById('atelier-boot-text') ?? boot;
     text.textContent = 'The compiler did not start: ' + (up.errors?.[0]?.message ?? 'see the console');
   });
-  return ready;
 }
 
 const outcome = (r, js) => ({
@@ -74,7 +98,9 @@ const IMPORT = /from "\.\.\/([^"/]+)\/index\.js"/g;
 const FOREIGN = /from "\.\.\/([^"/]+)\/foreign\.js"/g;
 
 async function fetchText(mod, file) {
-  const res = await fetch(new URL(`output/${mod}/${file}`, assetBase()));
+  const packed = (await basePack())[mod];
+  if (packed) return packed[file === 'index.js' ? 0 : 1];
+  const res = await fetch(new URL(`output/${mod}/${file}`, await assetBase()));
   if (!res.ok) throw new Error(`${res.status} for ${file} of the module ${mod}`);
   return res.text();
 }

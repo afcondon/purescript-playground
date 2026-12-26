@@ -870,3 +870,6 @@ body {
 .render-view .highlight-related { opacity: 1; }
 .render-view .highlight-primary { opacity: 1; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6)); }
 .render-view [class*="highlight-"] { transition: opacity 120ms; }
+
+.settings-about p { max-width: 60em; color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+.settings-about a { color: var(--fg); }

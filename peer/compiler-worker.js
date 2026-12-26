@@ -56,6 +56,7 @@ let order = [];            // library modules in dependency order
 let imports = {};          // library module -> modules it imports
 let setVersion;
 const loaded = new Set();  // library modules whose interfaces the compiler has
+const held = new Set();    // library modules whose interface file is in the FS (loaded or not)
 const unindexed = new Set();       // loaded library modules not yet in `names`
 const names = new Map();           // identifier -> [{moduleName, typeSignature}] over the libraries
 let sessionImports = [];           // what the last compiled session imports, for ranking hits
@@ -111,13 +112,14 @@ async function ensure(modules) {
   for (const m of modules) visit(m);
   if (!todo.size) return { ok: true, fetched: 0 };
   const t0 = performance.now();
-  await Promise.all([...todo].map(async m => {
+  await Promise.all([...todo].filter(m => !held.has(m)).map(async m => {
     const res = await fetch(new URL(`output/${m}/externs.cbor`, import.meta.url));
     if (!res.ok) throw new Error(`${res.status} for the interface of ${m}`);
     writeFile(`${OUT}/${m}/externs.cbor`, new Uint8Array(await res.arrayBuffer()));
   }));
   spent.fetchMs += Math.round(performance.now() - t0);
-  spent.fetched += todo.size;
+  spent.fetched += [...todo].filter(m => !held.has(m)).length;
+  for (const m of todo) held.add(m);
   const r = step({ cmd: 'loadExterns', modules: order.filter(m => todo.has(m)) });
   if (r.ok) for (const m of todo) { loaded.add(m); unindexed.add(m); }
   return { ...r, fetched: todo.size };
@@ -127,9 +129,12 @@ async function init() {
   const timings = {};
   let t = performance.now();
   const lap = name => { const now = performance.now(); timings[name] = Math.round(now - t); t = now; };
-  const [wasm, index] = await Promise.all([
+  // base-externs.bin: the interfaces every session needs and the starters', end to end, in
+  // the order and with the lengths index.json gives. One request where there were hundreds.
+  const [wasm, index, baseExterns] = await Promise.all([
     WebAssembly.compileStreaming(fetch(new URL('purs-repl-core.wasm', import.meta.url))),
     fetch(new URL('index.json', import.meta.url)).then(r => r.json()),
+    fetch(new URL('base-externs.bin', import.meta.url)).then(r => r.arrayBuffer()),
   ]);
   lap('download');
   ({ order, imports } = index);
@@ -143,6 +148,12 @@ async function init() {
   wasi.initialize(instance);
   repl = instance.exports;
   repl.hs_init(0, 0);
+  let at = 0;
+  index.base.modules.forEach((m, i) => {
+    writeFile(`${OUT}/${m}/externs.cbor`, new Uint8Array(baseExterns, at, index.base.externs[i]));
+    at += index.base.externs[i];
+    held.add(m);
+  });
   lap('instantiate');
   // what every synthesised Main imports
   const r = await ensure(['Prelude', 'Effect', 'Effect.Aff', 'Effect.Class', 'Data.Array', 'Data.Either',
