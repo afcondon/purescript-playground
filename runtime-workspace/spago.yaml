@@ -10,4 +10,4 @@ workspace:
   # Every dependency comes from the package set: the wasm peer builds its
   # library from the registry's tarballs, and the two must agree.
   packageSet:
-    registry: 88.0.0
+    registry: 88.0.1
