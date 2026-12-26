@@ -1236,9 +1236,13 @@ renderSettingsPanel state =
   in HH.section [ HP.class_ (H.ClassName "settings-panel") ]
     [ HH.p [ HP.class_ (H.ClassName "settings-tagline") ]
         [ HH.text
-            "A REPL for agents, with a window for humans. Auto-compiles 400ms after you stop typing."
+            ( if localCompiler
+                then "PureScript, compiled and run in this page. Compiles 400ms after you stop typing; the session is kept in this browser."
+                else "A REPL for agents, with a window for humans. Auto-compiles 400ms after you stop typing."
+            )
         ]
-    , HH.div [ HP.class_ (H.ClassName "settings-section") ]
+    , if localCompiler then HH.text ""
+      else HH.div [ HP.class_ (H.ClassName "settings-section") ]
         [ HH.h3_ [ HH.text "Runtime" ]
         , HH.div [ HP.class_ (H.ClassName "runtime-toggle") ]
             [ runtimeButton state "browser" "Browser"
@@ -1281,6 +1285,7 @@ renderHeader state =
         , HP.title
             ( if state.settingsOpen
                 then "Close settings"
+                else if localCompiler then "In scope, about"
                 else "Runtime, in-scope, about"
             )
         , HE.onClick \_ -> ToggleSettings
@@ -1298,7 +1303,16 @@ renderHeader state =
 -- | state (replaces the old tagline, which now lives in the settings
 -- | panel).
 renderTitleConch :: forall m. State -> H.ComponentHTML Action Slots m
-renderTitleConch state =
+renderTitleConch state
+  | localCompiler =
+      -- One person and no server: there is no pen to hold.
+      HH.div [ HP.class_ (H.ClassName "title-conch title-plain") ]
+        [ HH.span [ HP.class_ (H.ClassName "title-conch-name") ]
+            [ HH.text "Atelier" ]
+        , HH.span [ HP.class_ (H.ClassName "title-conch-status") ]
+            [ HH.text "PureScript in the page" ]
+        ]
+  | otherwise =
   let iHold = iHoldConch state
       nobodyHolds = case state.conch.holder of
         Nothing -> true
@@ -1371,13 +1385,19 @@ renderStarterDropdown state =
         [ HH.text (currentLabel <> " ▾") ]
     , if state.starterMenuOpen
         then HH.div [ HP.class_ (H.ClassName "starter-menu") ]
-          (map (renderStarterOption state) starters)
+          (map (renderStarterOption state) offeredStarters)
         else HH.text ""
     ]
   where
   currentLabel = case Starter.findByKey state.starterKey of
     Just s -> s.label
     Nothing -> "Starter ▾"
+
+-- | The starters this page can run. In the page-only peer there is one
+-- | runtime, so a starter that needs another is not offered.
+offeredStarters :: Array Starter
+offeredStarters =
+  if localCompiler then Array.filter _.compat.browser starters else starters
 
 renderStarterOption :: forall m. State -> Starter -> H.ComponentHTML Action Slots m
 renderStarterOption state s =
@@ -1392,7 +1412,8 @@ renderStarterOption state s =
     ]
     [ HH.div [ HP.class_ (H.ClassName "starter-label") ] [ HH.text s.label ]
     , HH.div [ HP.class_ (H.ClassName "starter-desc") ] [ HH.text s.description ]
-    , HH.div [ HP.class_ (H.ClassName "starter-compat") ]
+    , if localCompiler then HH.text ""
+      else HH.div [ HP.class_ (H.ClassName "starter-compat") ]
         [ compatBadge state.runtime "browser" s.compat.browser
         , compatBadge state.runtime "node" s.compat.node
         , compatBadge state.runtime "purerl" s.compat.purerl

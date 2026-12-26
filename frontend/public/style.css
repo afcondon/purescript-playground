@@ -85,6 +85,10 @@ body {
 
 .title-conch:hover { background: #f8f8f5; }
 
+/* The page-only peer: the title is a title, not a control. */
+.title-conch.title-plain { cursor: default; border-left-color: #3d7a72; }
+.title-conch.title-plain:hover { background: transparent; }
+
 .title-conch-name {
   font-size: 1rem;
   font-weight: 600;
