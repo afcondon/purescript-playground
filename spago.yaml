@@ -1,6 +1,6 @@
 workspace:
   packageSet:
-    registry: 88.0.0
+    registry: 88.0.1
   extraPackages:
     # HTTPurple with WebSocket upgrade, until it is upstream
     # (sigma-andex/purescript-httpurple); the branch keeps the local patch
