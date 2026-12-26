@@ -650,17 +650,16 @@ body {
   min-height: 1.25rem;
 }
 
-/* Size by intrinsic aspect, capped by column width OR 300px tall —
-   whichever binds first. `width: auto` + `height: auto` lets the svg's
-   viewBox aspect drive, preserveAspectRatio="xMidYMid meet" handles the
-   fit cleanly. Without this, width:100% forces a height from aspect that
-   can blow past max-height (browser behaviour varies). */
+/* A picture is as wide as its column, up to 360px, and as tall as its
+   viewBox's aspect makes it. The width has to be a length: an svg with only
+   a viewBox has an aspect but no size of its own, and with `width: auto` as
+   a flex item Safari lays it out 0 wide in a narrow column (Chrome guesses
+   from max-height). flex: none keeps it from being shrunk again. */
 .render-view svg {
   display: block;
-  width: auto;
+  flex: none;
+  width: min(100%, 360px);
   height: auto;
-  max-width: 100%;
-  max-height: 300px;
 }
 
 .playground-shell.is-compiling .pane-render {
